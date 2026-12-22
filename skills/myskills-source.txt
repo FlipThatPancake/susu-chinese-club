@@ -1,1 +1,2 @@
 5278a2262eb63f9ca7e29c6386a29d58e855c8b4
+find-skill (replaced skill-router) from FlipThatPancake/MySkills at commit 5d15603c929423b2e99fe2b4726bf3111c394367

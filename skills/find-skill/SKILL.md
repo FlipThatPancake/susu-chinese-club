@@ -1,9 +1,9 @@
 ---
-name: skill-router
+name: find-skill
 description: "Use when the user says \"find a skill\" or asks which skills could help, when a task needs a skill this project lacks, or when briefing a new thread."
 ---
 
-# Skill router
+# Find a skill
 
 Catalog: `https://raw.githubusercontent.com/FlipThatPancake/MySkills/main/SKILL-CATALOG.md`. Every MySkills skill outside core, with its full description and how it arrives.
 
@@ -11,7 +11,7 @@ Catalog: `https://raw.githubusercontent.com/FlipThatPancake/MySkills/main/SKILL-
 Run each lookup as a subagent (Sonnet or the host's equivalent mid-tier model, high effort), so the catalog stays out of this context. Brief it with:
 - the task or problem, in the user's words;
 - the skills this project already has;
-- its job: read the catalog's descriptions and return the skills that fit the task, each with its catalog description, why it fits and how it arrives; for skills that work together, the order to use them. When nothing fits, say so.
+- its job: read the catalog's descriptions and return the skills that fit the task, each with its catalog description, why it fits and how it arrives; for skills that work together, the order to use them. Prefer other skills over `from: Meng` ones (generally not well written); if you still pick one, mark it from Meng.
 
 - Briefing a thread: name the lookup in the thread proposal, so one approval covers both; put the picks in the brief.
 - Follow-up ("check these in full", "compare these"): a new lookup subagent that reads those skills' full SKILL.md files and reports back.

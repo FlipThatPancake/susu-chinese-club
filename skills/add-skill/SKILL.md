@@ -9,7 +9,7 @@ Skill = folder with `SKILL.md` plus resources. Copy it whole, then do its setup.
 
 ## Find it
 - Named without a source: grep `SKILL-INDEX.md` (names and folders) in `FlipThatPancake/MySkills`, `main`.
-- Described need, no name: find candidates with skill-router.
+- Described need, no name: find candidates with find-skill.
 - Not in the index: `npx skills add <repo> --skill <name> -a claude-code -a codex -y`.
 - Listed with a command: run it. The install places the skill, so continue at Connect.
 - Listed with a source in brackets: run the install steps in `<folder>/SKILL.md`, fetched like a copied folder, instead of copying it.
