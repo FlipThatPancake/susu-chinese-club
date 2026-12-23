@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # ship.sh — keep this copy and GitHub in step.
 #   ship.sh start       fetch; bring in new commits when no file changed on both sides; report the rest
-#   ship.sh "message"   run every ship-checks/ file, commit, combine with GitHub, push
-# A cloud session (CLAUDE_CODE_REMOTE=true or SHIP_CLOUD=1) never pushes main; a local one pushes the branch it is on.
-# Exit codes: 0 done · 1 git or network failure · 2 usage, check failed · 3 both sides changed the same files
+#   ship.sh sync-main   fetch; fast-forward local main (and its worktree) to origin/main
+#   ship.sh land "msg"  check, commit, combine with origin/main, push main, fast-forward local main
+#   ship.sh "message"   run every ship-checks/ file, commit, combine with GitHub, push current branch
+# A cloud session (CLAUDE_CODE_REMOTE=true or SHIP_CLOUD=1) never pushes main.
+# Exit codes: 0 done · 1 git or network failure · 2 usage, check failed · 3 clash, or local main could not fast-forward
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 CLOUD=0
 if [ "${CLAUDE_CODE_REMOTE:-}" = true ] || [ -n "${SHIP_CLOUD:-}" ]; then CLOUD=1; fi
-BR="$(git branch --show-current)"
-[ -z "$BR" ] && { echo "ship: detached HEAD; switch to a branch first" >&2; exit 2; }
+require_branch() {
+  BR="$(git branch --show-current)"
+  if [ -z "$BR" ]; then echo "ship: detached HEAD; switch to a branch first" >&2; exit 2; fi
+}
 WHEN='format:%b %d %H:%M'
 
 fetch() { for d in 0 2 4 8; do sleep "$d"; git fetch -q --prune origin 2>/dev/null && return 0; done; return 1; }
@@ -103,6 +107,7 @@ check_staged() {
 }
 
 start() {
+  require_branch
   git rev-parse -q --verify HEAD >/dev/null || { echo "Sync check skipped: no commits yet."; exit 0; }
   fetch || { echo "Sync check skipped: fetching from GitHub failed."; exit 0; }
   local up rc=0 ref
@@ -126,13 +131,24 @@ start() {
 }
 
 save() {
-  local msg=$1 up rc=0 before subject
+  require_branch
+  local msg=$1 target=${2:-branch} up rc=0 before subject err note=""
+  local -a push_args=(-q -u origin "$BR")
   subject=$(printf '%s\n' "$msg" | sed -n 1p)
-  [ "$CLOUD" = 1 ] && [ "$BR" = main ] && { echo "ship: a cloud session never pushes main; switch to a branch" >&2; exit 2; }
+  if [ "$target" = main ]; then
+    [ "$CLOUD" = 1 ] && { echo "ship: a cloud session never pushes main; run ship.sh \"$subject\" and open a PR" >&2; exit 2; }
+    push_args=(-q origin HEAD:refs/heads/main)
+  elif [ "$CLOUD" = 1 ] && [ "$BR" = main ]; then
+    echo "ship: a cloud session never pushes main; switch to a branch" >&2; exit 2
+  fi
   check_staged "$subject" || { echo "ship: a check failed; nothing was committed" >&2; exit 2; }
   if git diff --cached --quiet; then echo "ship: nothing new to commit"; else git commit -q -m "$msg"; fi
   fetch || { echo "ship: fetching from GitHub failed; the commit is saved here only" >&2; exit 1; }
-  up=$(upstream)
+  if [ "$target" = main ]; then
+    up=$(git rev-parse -q --verify refs/remotes/origin/main >/dev/null && echo origin/main || true)
+  else
+    up=$(upstream)
+  fi
   if [ -n "$up" ]; then
     before=$(git rev-parse HEAD)
     bring_in "$up" || rc=$?
@@ -146,18 +162,70 @@ save() {
   fi
   for d in 0 2 4 8 16; do
     sleep "$d"
-    if git push -q -u origin "$BR" 2>/dev/null; then
-      echo "ship: pushed $(git rev-parse --short HEAD) to $BR$([ "$BR" != main ] && echo ' (not main)')"
+    if err=$(git push "${push_args[@]}" 2>&1); then
+      if [ "$target" = main ]; then
+        echo "ship: pushed $(git rev-parse --short HEAD) to main"
+        sync_main
+      fi
+      [ "$BR" != main ] && note=" (not main)"
+      echo "ship: pushed $(git rev-parse --short HEAD) to $BR$note"
       exit 0
     fi
+    case "$err" in
+      *non-fast-forward*|*"[rejected]"*)
+        echo "ship: push rejected (remote moved); re-run ship to combine" >&2; echo "$err" >&2; exit 1;;
+      *protected*|*GH006*|*"[remote rejected]"*|*"Permission denied"*|*"Authentication failed"*)
+        echo "ship: push rejected (not allowed); create a branch if needed and run ship.sh \"$subject\" for a PR" >&2; echo "$err" >&2; exit 1;;
+    esac
     echo "ship: push failed, retrying..." >&2
   done
   echo "ship: push failed after retries; the commit is saved here only" >&2
   exit 1
 }
 
+find_main_worktree() {
+  local wt="" line
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*) wt="${line#worktree }";;
+      "branch refs/heads/main") [ -n "$wt" ] && { echo "$wt"; return 0; };;
+      "") wt="";;
+    esac
+  done < <(git worktree list --porcelain)
+  return 1
+}
+
+sync_main() {
+  local wt where="local main" ahead behind err note=""
+  local -a g=(git) ff=(git fetch -q . refs/remotes/origin/main:refs/heads/main)
+  [ "$CLOUD" = 1 ] && note=" (cloud copy only; local checkout not updated)"
+  fetch || { echo "ship: fetch failed; local main unchanged" >&2; exit 1; }
+  git rev-parse -q --verify refs/remotes/origin/main >/dev/null || { echo "ship: origin/main not found" >&2; exit 1; }
+  wt=$(find_main_worktree || true)
+  if [ -n "$wt" ]; then
+    [ -d "$wt" ] || { echo "ship: main worktree at $wt missing; left untouched$note" >&2; exit 3; }
+    where="local main at $wt"; g=(git -C "$wt"); ff=("${g[@]}" merge --ff-only -q refs/remotes/origin/main)
+  else
+    git rev-parse -q --verify refs/heads/main >/dev/null || { echo "ship: no local main branch$note"; exit 0; }
+  fi
+  ahead=$("${g[@]}" rev-list --count refs/remotes/origin/main..refs/heads/main)
+  behind=$("${g[@]}" rev-list --count refs/heads/main..refs/remotes/origin/main)
+  if [ "$behind" = 0 ]; then
+    [ "$ahead" = 0 ] && echo "ship: $where matches origin/main ($("${g[@]}" rev-parse --short refs/heads/main))$note" \
+                     || echo "ship: $where includes origin/main ($ahead local commit(s) ahead)$note"
+    exit 0
+  fi
+  [ "$ahead" != 0 ] && { echo "ship: $where is $ahead ahead, $behind behind origin/main; left untouched$note" >&2; exit 3; }
+  err=$("${ff[@]}" 2>&1) && { echo "ship: fast-forwarded $where to $("${g[@]}" rev-parse --short refs/heads/main) ($behind commit(s))$note"; exit 0; }
+  echo "ship: $where could not fast-forward; left untouched$note" >&2
+  [ -n "$err" ] && echo "$err" >&2
+  exit 3
+}
+
 case "${1:-}" in
-  "") echo "usage: ship.sh start | ship.sh \"commit message\"" >&2; exit 2;;
+  "") echo "usage: ship.sh start | ship.sh sync-main | ship.sh land \"msg\" | ship.sh \"msg\"" >&2; exit 2;;
   start) start;;
-  *) save "$1";;
+  sync-main) sync_main;;
+  land) [ -n "${2:-}" ] || { echo "usage: ship.sh land \"commit message\"" >&2; exit 2; }; save "$2" main;;
+  *) save "$1" branch;;
 esac
