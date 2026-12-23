@@ -8,7 +8,7 @@
 - `grill-me`: Use when the user says "grill me", or explicitly asks to be interviewed, challenged or stress-tested on a plan, an issue list or open decisions. `.agents/skills/grill-me/SKILL.md`
 - `icon-box-spacing`: Use when building any box, card, toast, alert, button, chip, list item or badge that holds an icon beside text, or any content placed in a box's corner or near its edge. `.agents/skills/icon-box-spacing/SKILL.md`
 - `propose-changes`: Use when about to create, edit, move or delete project Markdown (.md) files, such as skills, docs and indexes. `.agents/skills/propose-changes/SKILL.md`
-- `ship`: Use when the user says "ship it", "push now", "update the repo", "ship to main", "save my work", "PR to main", "open a PR", "sync", "pull" or "update from GitHub", and at the start of a session. `.agents/skills/ship/SKILL.md`
+- `ship`: Use when the user says "ship it", "push now", "update the repo", "ship to main", "save my work", "ship with PR", "ship PR", "PR to main", "open a PR", "sync", "pull" or "update from GitHub", and at the start of a session. `.agents/skills/ship/SKILL.md`
 - `skill-router`: Use when the user says "find a skill" or asks which skills could help, when a task needs a skill this project lacks, or when briefing a new thread. `.agents/skills/skill-router/SKILL.md`
 - `talkback`: Use when any HTML page or web app the user will look at, such as a website, prototype or tool, should let them leave Figma-style pinned comments (Talkback) and export them as JSON to paste into the chat. `.agents/skills/talkback/SKILL.md`
 - `try-variants`: Use when the user asks for prototypes, variants, mockups, "a few ideas" or options for a screen, or wants to try how some logic feels before building it. `.agents/skills/try-variants/SKILL.md`
