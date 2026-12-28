@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 // Talkback live helper: serves a page's folder on this computer so the page and an agent can talk. No dependencies.
-//   node live.mjs serve [--open] [--port=N] page.html   run in the background; prints the link to open (reuses a running helper)
+//   node live.mjs serve [--open] [--mailbox] page.html   run in the background; prints the link to open (reuses a running helper)
 //   node live.mjs wait [--timeout=600] [--dir=folder]   returns new messages as JSON, or {"timeout":true}
 //   node live.mjs reply <n> "text" [--done] [--dir=folder]   answers conversation n; --done says the work is finished
 //   node live.mjs status [--dir=folder]                 shows whether a helper runs and who is listening
+//   node live.mjs connect <codex|claude> [--dir=folder]  pairs the chat running this command
+//   node live.mjs mailbox-reply <id> "text" [--dir=folder]  replies to an exact delivery
 // Conversations are kept in <page>.talkback.json beside each page; the address and secret token in .talkback-live.json.
 import http from 'node:http';
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, createReadStream, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, createReadStream, unlinkSync, renameSync } from 'node:fs';
 import { resolve, dirname, join, extname, relative, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createMailbox } from './mailbox.mjs';
 
 export const VERSION = 1;
 const PORTS = 10, BASE_PORT = 47820;
@@ -18,7 +22,6 @@ const cmd = argv[0];
 const flag = (n) => (argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const rest = argv.slice(1).filter((a) => !a.startsWith('--'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain' };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- agent side: talks to a running helper ----------
 const runtimeFile = (dir) => join(dir, '.talkback-live.json');
@@ -27,12 +30,13 @@ async function call(dir, path, body, ms) {
   const rt = readRuntime(dir);
   if (!rt) throw new Error('No helper found in ' + dir + '. Start it: node live.mjs serve page.html');
   const r = await fetch('http://127.0.0.1:' + rt.port + '/_agent/' + path, { method: 'POST', headers: { 'x-talkback-token': rt.token }, body: JSON.stringify(body || {}), signal: ms ? AbortSignal.timeout(ms) : undefined });
-  if (!r.ok) throw new Error('Helper answered ' + r.status);
-  return r.json();
+  const result = await r.json();
+  if (!r.ok) throw new Error(result.error || 'Helper answered ' + r.status);
+  return result;
 }
 const out = (o) => console.log(JSON.stringify(o, null, 2));
 
-if (cmd === 'wait' || cmd === 'reply' || cmd === 'status') {
+if (['wait', 'reply', 'status', 'connect', 'mailbox-reply'].includes(cmd)) {
   const dir = resolve(flag('dir') || '.');
   try {
     if (cmd === 'wait') {
@@ -41,23 +45,40 @@ if (cmd === 'wait' || cmd === 'reply' || cmd === 'status') {
     } else if (cmd === 'reply') {
       if (!rest[0] || !rest[1]) throw new Error('Usage: reply <n> "text" [--done]');
       out(await call(dir, 'reply', { n: +rest[0], text: rest.slice(1).join(' '), done: argv.includes('--done') }));
+    } else if (cmd === 'connect') {
+      const agent = rest[0];
+      const target = agent === 'codex' ? { thread: process.env.CODEX_THREAD_ID }
+        : { socket: process.env.CLAUDE_CODE_MESSAGING_SOCKET, token: process.env.CLAUDE_CODE_MESSAGING_TOKEN };
+      out(await call(dir, 'connect', { agent, ...target }));
+    } else if (cmd === 'mailbox-reply') {
+      out(await call(dir, 'mailbox-reply', { id: rest[0], text: rest.slice(1).join(' ') }));
     } else out(await call(dir, 'status'));
   } catch (e) { console.error(String(e.message || e)); process.exit(1); }
 } else if (cmd === 'serve') serve();
-else if (cmd) { console.error('Commands: serve, wait, reply, status'); process.exit(1); }
+else if (cmd) { console.error('Commands: serve, wait, reply, status, connect, mailbox-reply'); process.exit(1); }
 
 // ---------- helper side ----------
 function serve() {
   const pageArg = rest[0];
   if (!pageArg || !existsSync(pageArg)) { console.error('Usage: node live.mjs serve [--open] page.html'); process.exit(1); }
   const page = resolve(pageArg), dir = dirname(page), name = relative(dir, page).split(sep).join('/');
+  const useMailbox = argv.includes('--mailbox');
   const link = (rt) => 'http://127.0.0.1:' + rt.port + '/' + encodeURI(name) + '?tb=' + rt.token;
   const launch = (rt) => { console.log(link(rt)); if (argv.includes('--open')) spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open', process.platform === 'win32' ? ['/c', 'start', '', link(rt)] : [link(rt)], { stdio: 'ignore', detached: true }).unref(); };
 
   const existing = readRuntime(dir);
   if (existing) {
     fetch('http://127.0.0.1:' + existing.port + '/_agent/status', { method: 'POST', headers: { 'x-talkback-token': existing.token }, signal: AbortSignal.timeout(1500) })
-      .then((r) => { if (r.ok) { console.error('Helper already running.'); launch(existing); process.exit(0); } else start(); }, start);
+      .then(async (r) => {
+        if (!r.ok) return start();
+        if (useMailbox && !(await r.json()).mailbox) {
+          console.error('Stop the existing helper, then start it again with --mailbox.');
+          process.exitCode = 1;
+          return;
+        }
+        console.error('Helper already running.');
+        launch(existing);
+      }, start);
   } else start();
 
   function start() {
@@ -70,7 +91,9 @@ function serve() {
     };
     const saveStore = (p) => {
       const s = stores.get(p);
-      writeFileSync(storeFile(p), JSON.stringify({ version: VERSION, next: s.next, hello: s.hello, threads: s.threads }, null, 1));
+      const file = storeFile(p), draft = file + '.tmp';
+      writeFileSync(draft, JSON.stringify({ version: VERSION, next: s.next, hello: s.hello, threads: s.threads }, null, 1), { mode: 0o600 });
+      renameSync(draft, file);
       if (p.includes('/') && !listed.includes(p)) writeFileSync(listFile, JSON.stringify([...listed, p])), listed.push(p);
     };
     try { for (const f of readdirSync(dir)) if (f.endsWith('.talkback.json')) load(f.slice(0, -14)); } catch (e) {}
@@ -79,13 +102,15 @@ function serve() {
     let listed = [];
     try { listed = JSON.parse(readFileSync(listFile, 'utf8')).filter((p) => typeof p === 'string' && !p.includes('..')); } catch (e) {}
     for (const p of listed) if (existsSync(storeFile(p))) load(p);
+    const cli = fileURLToPath(import.meta.url);
+    const mailbox = useMailbox && createMailbox({ dir, cli, entries: () => [...stores], save: saveStore });
     const freeNumber = () => Math.max(1, ...[...stores.values()].map((s) => s.next)); // reply takes only a number, so it is unique across pages
 
     let waiters = [], lastWaitEnd = 0, hello = null;
     const listening = () => waiters.length > 0 || Date.now() - lastWaitEnd < 5000;
     const stOf = (t) => { if (t.resolved) return 'resolved'; const l = t.msgs[t.msgs.length - 1]; if (!l) return 'draft'; return l.who === 'user' ? (l.picked ? 'picked' : 'ready') : l.done ? 'done' : 'asks'; };
     const view = (t) => ({ id: t.id, n: t.n, st: stOf(t), resolved: !!t.resolved, msgs: t.msgs, target: t.target, selector: t.selector, section: t.section, context: t.context, quote: t.quote, start: t.start, end: t.end, fx: t.fx, fy: t.fy });
-    const unread = () => { const r = []; for (const [p, s] of stores) for (const t of s.threads) { const fresh = t.msgs.filter((m) => m.who === 'user' && !m.picked); if (fresh.length) r.push({ p, t, fresh }); } return r; };
+    const unread = () => { const r = []; for (const [p, s] of stores) for (const t of s.threads) { const fresh = t.msgs.filter((m) => m.who === 'user' && !m.picked && !m.delivery && !m.held); if (fresh.length) r.push({ p, t, fresh }); } return r; };
     const pageTime = (p) => { try { return statSync(join(dir, p)).mtimeMs; } catch (e) { return 0; } };
     const pack = ({ p, t, fresh }) => {
       const earlier = t.msgs.filter((m) => !fresh.includes(m)).map((m) => ({ who: m.who, text: m.text }));
@@ -114,7 +139,13 @@ function serve() {
       if (path.startsWith('/_agent/')) {
         if (req.headers.origin || tok !== token) return json(res, 403, { error: 'forbidden' });
         const b = await readBody(req);
-        if (path === '/_agent/status') return json(res, 200, { version: VERSION, listening: listening(), unread: unread().length, pages: [...stores.keys()], threads: [...stores.values()].reduce((a, s) => a + s.threads.length, 0) });
+        if (path === '/_agent/status') return json(res, 200, { version: VERSION, mailbox: useMailbox, listening: listening(), unread: unread().length, pages: [...stores.keys()], threads: [...stores.values()].reduce((a, s) => a + s.threads.length, 0) });
+        if (mailbox && (path === '/_agent/connect' || path === '/_agent/mailbox-reply')) {
+          try {
+            const result = path === '/_agent/connect' ? mailbox.connect(b.agent, b) : mailbox.reply(b.id, b.text);
+            return json(res, 200, result);
+          } catch (error) { return json(res, 400, { error: error.message }); }
+        }
         if (path === '/_agent/wait') {
           if (!hello) hello = new Date().toISOString(); // the first wait is the agent saying it listens
           const had = unread().length;
@@ -151,17 +182,30 @@ function serve() {
           let t = s.threads.find((x) => x.id === th.id);
           if (!t) { t = { id: th.id, n: freeNumber(), msgs: [] }; s.next = t.n + 1; s.threads.push(t); }
           Object.assign(t, { target: th.target, selector: th.selector, section: th.section, context: th.context, ...(th.quote ? { quote: th.quote, start: th.start, end: th.end } : {}), ...(th.fx !== undefined ? { fx: th.fx, fy: th.fy } : {}) });
-          if (!t.msgs.some((m) => m.mid === b.mid)) { t.msgs.push({ who: 'user', text: String(b.text), at: b.at || new Date().toISOString(), mid: b.mid }); t.resolved = false; }
+          if (!t.msgs.some((m) => m.mid === b.mid)) {
+            t.msgs.push({ who: 'user', text: String(b.text), at: b.at || new Date().toISOString(), mid: b.mid, ...(mailbox && b.hold === true ? { held: true } : {}), ...(b.context ? { context: b.context } : {}) });
+            t.resolved = false;
+          }
           saveStore(p);
           flushWaiters();
         }
+        if (mailbox && path === '/_tb/mailbox') {
+          if (p !== name || req.method !== 'POST' || req.headers['x-talkback-token'] !== token) return json(res, 403, { error: 'Use the live link for the prototype this helper was started with.' });
+          const thread = s.threads.find((item) => item.id === b.id);
+          const message = thread?.msgs.find((item) => item.mid === b.mid && item.who === 'user');
+          if (!message) return json(res, 404, { error: 'This message has not reached the helper yet.' });
+          try {
+            return json(res, 200, mailbox.dispatch(p, thread, message, b.agent, b.mode));
+          } catch (error) { return json(res, 409, { error: error.message }); }
+        }
         if (path === '/_tb/resolve') { const t = s.threads.find((x) => x.id === b.id); if (t) { t.resolved = !!b.resolved; saveStore(p); } }
         if (path === '/_tb/delete') { s.threads = s.threads.filter((x) => x.id !== b.id); saveStore(p); }
-        return json(res, 200, { version: VERSION, listening: listening(), hello, pageTime: pageTime(p), threads: s.threads.map(view) });
+        return json(res, 200, { version: VERSION, listening: listening(), hello, pageTime: pageTime(p), threads: s.threads.map(view),
+          ...(mailbox && p === name ? { agents: mailbox.status(), cli, folder: dir } : {}) });
       }
       // The page's folder: no dotfiles, no stored conversations.
       const file = resolve(dir, path === '/' ? name : '.' + path);
-      if (!file.startsWith(dir + sep) || relative(dir, file).split(sep).some((x) => x.startsWith('.')) || file.endsWith('.talkback.json')) return json(res, 404, { error: 'not found' });
+      if (!file.startsWith(dir + sep) || relative(dir, file).split(sep).some((x) => x.startsWith('.')) || /\.talkback\.json(?:\.tmp)?$/.test(file)) return json(res, 404, { error: 'not found' });
       try { if (!statSync(file).isFile()) throw 0; } catch (e) { return json(res, 404, { error: 'not found' }); }
       res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
       createReadStream(file).on('error', () => res.destroy()).pipe(res);

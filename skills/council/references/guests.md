@@ -12,8 +12,9 @@
 - A build: add `--write auto`, a fresh folder outside the project, then copy in what you reviewed.
 - Which guests work: `runner.py seats --host <host>` checks installed and signed in at no cost. `ask.py --check --host <host>` sends each tool a tiny prompt, which uses a little quota, and saves which ones answered. `runner.py setup --host <host> --default-guest <seat>` saves the user's pick.
 - `--allow`, `--own` and a saved `build_connectors` widen a guest (a shell, writes in the project, the user's connectors). Each needs the user's OK in this conversation, because the folder limit then stops holding. The result's `guest_setup` shows which setup ran.
-- Model and effort: you choose and tell the user; defaults are `codex` `gpt-6.2-sol` at medium and `gemini` `gemini-4-neon-medium`. Use `--model` and `--effort`, except `gemini` takes no `--effort` since effort is in its model id. Lists: `codex debug models`, `agy models`. Neither reports effort.
+- Model and effort: suggest one per guest, sized to the stakes; the user decides. Defaults if they have no preference: `codex` `gpt-6.2-sol` at medium and `gemini` `gemini-4-neon-medium`. Always pass `--model` so a config file can't pick it. Use `--model` and `--effort`, except `gemini` takes no `--effort` since effort is in its model id. Lists: `codex debug models`, `agy models`. Neither reports effort.
 - Sessions: each round is saved in `~/.council/runs/<date>/<run>/` (brief, answer, events). Codex also keeps it under `~/.codex/sessions`; `agy conversations` lists agy's.
+- What leaves the machine: the brief, every file it lists, and whatever the guest can read under `--cwd`, including images and code, all sent to the guest's provider (OpenAI for `codex`, Google for `gemini`, Anthropic for `claude`). The approval names these, for example "the brief, 3 screenshots and the add-on's code".
 - Claude and Gemini guests can search and fetch the web in a read round, so leave out of the brief anything that must stay on this machine.
 
 ## Seats
@@ -28,3 +29,12 @@
 - The `python3` that ships with macOS is 3.9; use a newer one, such as Homebrew's.
 - The Codex and Antigravity desktop apps leave no command for scripts to call. The user installs the CLIs (`brew install --cask codex`; Antigravity's CLI installer from antigravity.google, which puts `agy` in `~/.local/bin`) and signs in to each once interactively, since headless runs reuse saved credentials.
 - Guest calls need the network, saved sign-ins and `~/.council`, which sandboxes block. The scripts run as `python3`, so excluding `codex` or `agy` in Claude Code does not help, and a sandboxed `seats` wrongly shows `signed_in: false`. Run the script call outside the sandbox, with the user's yes. Codex and Antigravity ask to run the call outside their sandbox, and that approval is the user's too.
+
+## Host permission check
+
+Separate from your question. Run the script as one plain command, interpreter path then script path, with no `cd`, loop or variable before it, so a rule can match. The user adds the rule.
+
+- Claude Code: `"permissions": {"ask": ["Bash(<python> <scripts>/ask.py *)"]}` in `~/.claude/settings.json`; auto mode then prompts instead of blocking.
+- Codex: `prefix_rule(pattern = ["<python>", "<scripts>/ask.py"], decision = "prompt")` in `~/.codex/rules/*.rules`.
+- Antigravity CLI: `command(<python> <scripts>/ask.py)` in the `ask` list of `~/.gemini/antigravity-cli/settings.json`.
+- Other clients: check their docs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node add.mjs [--toolbar=bottom-center] [--layout=column] [--pin=outside|inside] [--user-turns=indent|left] [--theme=author|agent-default] [--css=file.css] page.html [more.html ...]
+// Usage: node add.mjs [--toolbar=bottom-center] [--layout=column] [--pin=outside|inside] [--user-turns=indent|left] [--theme=author|pills|agent-default] [--css=file.css] [--mailbox] page.html [more.html ...]
 // Inlines talkback.js before </body>. Run again to update an existing copy; an old comment-mode block is replaced too.
 // Toolbar spots: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -14,10 +14,13 @@ const theme = (args.find((a) => a.startsWith('--theme=')) || '--theme=author').s
 const themeFile = theme === 'agent-default' ? null : new URL('themes/' + theme + '.css', import.meta.url);
 if (themeFile && !existsSync(themeFile)) { console.error('unknown theme: ' + theme); process.exit(1); }
 const own = (args.find((a) => a.startsWith('--css=')) || '').slice(6);
-const sheet = [themeFile && readFileSync(themeFile, 'utf8'), own && readFileSync(own, 'utf8')].filter(Boolean).join('\n').trim();
+const baseTheme = theme === 'pills' ? readFileSync(new URL('themes/author.css', import.meta.url), 'utf8') : '';
+const sheet = [baseTheme, themeFile && readFileSync(themeFile, 'utf8'), own && readFileSync(own, 'utf8')].filter(Boolean).join('\n').trim();
 const css = sheet ? ', css: ' + JSON.stringify(sheet).replace(/<\//g, '<\\/') : '';
+const mailbox = args.includes('--mailbox');
+const browserCode = mailbox ? readFileSync(new URL('mailbox-ui.js', import.meta.url), 'utf8').replace(/<\/script/gi, '<\\/script') : '';
 const code = readFileSync(new URL('talkback.js', import.meta.url), 'utf8').replace(/<\/script/gi, '<\\/script');
-const block = `<!-- talkback:start -->\n<script>\nwindow.talkbackOptions = { toolbar: '${spot}'${layout}${pin}${turns}${css} };\n${code}</script>\n<!-- talkback:end -->\n`;
+const block = `<!-- talkback:start -->\n<script>\nwindow.talkbackOptions = { toolbar: '${spot}'${layout}${pin}${turns}${css}${mailbox ? ', mailbox: true' : ''} };\n${browserCode}${code}</script>\n<!-- talkback:end -->\n`;
 for (const file of args.filter((a) => !a.startsWith('--'))) {
   let html = readFileSync(file, 'utf8');
   html = html.replace(/<!-- (?:talkback|comment-mode):start -->[\s\S]*?<!-- (?:talkback|comment-mode):end -->\n?/, '');

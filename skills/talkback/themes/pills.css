@@ -1,0 +1,15 @@
+/* Filled toolbar controls for busy canvases. The author's theme supplies the layout and type. */
+.bar .p, .bar:not(.on) .dl {
+  background-color: #262629;
+  border-color: #49494d;
+  color: #f5f3ed;
+  box-shadow: 0 1px 2px #0003;
+}
+.bar .p:hover { background-color: #3e3d41; border-color: #626167 }
+.bar.on .tg { background-color: #e9e7e0; border-color: #888782; color: #262629 }
+.bar .dl.dirty { color: #ffb5a9 }
+.bar .dl .lb { color: #f5f3ed }
+.bar .cl.arm { background-color: #952d2b; border-color: #bb5650; color: #fff }
+.bar .st .ic svg { color: #b7b7b3 }
+.bar[data-live=ok] .st .ic svg { color: #65e6a0 }
+.bar[data-live=wait] .st .ic svg { color: #ffc46e }

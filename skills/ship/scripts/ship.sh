@@ -17,7 +17,38 @@ require_branch() {
 }
 WHEN='format:%b %d %H:%M'
 
-fetch() { for d in 0 2 4 8; do sleep "$d"; git fetch -q --prune origin 2>/dev/null && return 0; done; return 1; }
+DIRECT_GIT=0
+is_proxy_err() {
+  case "$1" in
+    *"Failed to connect to 127.0.0.1"*|*"Could not resolve proxy"*|*"Failed to connect to localhost"*|*"proxy"*"Couldn't connect"*) return 0;;
+    *) return 1;;
+  esac
+}
+git_net() {
+  if [ "$DIRECT_GIT" = 1 ]; then
+    GIT_CONFIG_COUNT=3 \
+      GIT_CONFIG_KEY_0=http.https://github.com.proxy GIT_CONFIG_VALUE_0= \
+      GIT_CONFIG_KEY_1=http.proxy GIT_CONFIG_VALUE_1= \
+      GIT_CONFIG_KEY_2=https.proxy GIT_CONFIG_VALUE_2= \
+      git "$@"
+  else
+    git "$@"
+  fi
+}
+
+fetch() {
+  local d err
+  for d in 0 2 4 8; do
+    sleep "$d"
+    if err=$(git_net fetch -q --prune origin 2>&1); then return 0; fi
+    if [ "$DIRECT_GIT" = 0 ] && is_proxy_err "$err"; then
+      echo "ship: proxy unreachable; retrying without proxy" >&2
+      DIRECT_GIT=1
+      git_net fetch -q --prune origin >/dev/null 2>&1 && return 0
+    fi
+  done
+  return 1
+}
 
 # The ref this branch syncs with: its upstream, else origin/<branch> when that exists.
 upstream() {
@@ -162,22 +193,31 @@ save() {
   fi
   for d in 0 2 4 8 16; do
     sleep "$d"
-    if err=$(git push "${push_args[@]}" 2>&1); then
-      if [ "$target" = main ]; then
-        echo "ship: pushed $(git rev-parse --short HEAD) to main"
-        sync_main
-      fi
-      [ "$BR" != main ] && note=" (not main)"
-      echo "ship: pushed $(git rev-parse --short HEAD) to $BR$note"
-      exit 0
+    if err=$(git_net push "${push_args[@]}" 2>&1); then
+      :
+    elif [ "$DIRECT_GIT" = 0 ] && is_proxy_err "$err" && {
+      echo "ship: proxy unreachable; retrying without proxy" >&2
+      DIRECT_GIT=1
+      err=$(git_net push "${push_args[@]}" 2>&1)
+    }; then
+      :
+    else
+      case "$err" in
+        *non-fast-forward*|*"[rejected]"*)
+          echo "ship: push rejected (remote moved); re-run ship to combine" >&2; echo "$err" >&2; exit 1;;
+        *protected*|*GH006*|*"[remote rejected]"*|*"Permission denied"*|*"Authentication failed"*)
+          echo "ship: push rejected (not allowed); create a branch if needed and run ship.sh \"$subject\" for a PR" >&2; echo "$err" >&2; exit 1;;
+      esac
+      echo "ship: push failed, retrying..." >&2
+      continue
     fi
-    case "$err" in
-      *non-fast-forward*|*"[rejected]"*)
-        echo "ship: push rejected (remote moved); re-run ship to combine" >&2; echo "$err" >&2; exit 1;;
-      *protected*|*GH006*|*"[remote rejected]"*|*"Permission denied"*|*"Authentication failed"*)
-        echo "ship: push rejected (not allowed); create a branch if needed and run ship.sh \"$subject\" for a PR" >&2; echo "$err" >&2; exit 1;;
-    esac
-    echo "ship: push failed, retrying..." >&2
+    if [ "$target" = main ]; then
+      echo "ship: pushed $(git rev-parse --short HEAD) to main"
+      sync_main
+    fi
+    [ "$BR" != main ] && note=" (not main)"
+    echo "ship: pushed $(git rev-parse --short HEAD) to $BR$note"
+    exit 0
   done
   echo "ship: push failed after retries; the commit is saved here only" >&2
   exit 1

@@ -19,13 +19,30 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ items, dirty })); } catch (e) {} };
   // Live link to an agent: only on a page opened from the helper's link (live.mjs), which carries a secret token.
   const LIVE_V = 1, uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  let token = null;
-  try {
-    token = new URLSearchParams(location.search).get('tb') || sessionStorage.getItem('talkback:tb');
-    if (token && /^https?:/.test(location.protocol)) { sessionStorage.setItem('talkback:tb', token); history.replaceState(null, '', location.pathname + location.hash); } else token = null;
-  } catch (e) { token = null; }
-  const live = { on: !!token, ok: false, auth: true, ver: null, listening: false, hello: null, time: 0, stale: false };
+  let token = null, mailbox = null;
+  const wantsMailbox = !!window.talkbackOptions?.mailbox;
   const pagePath = decodeURIComponent(location.pathname.slice(1));
+  const pairingKey = wantsMailbox && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
+    ? 'talkback:pairing:' + pagePath : null;
+  if (/^https?:$/.test(location.protocol)) {
+    const url = new URL(location.href);
+    token = url.searchParams.get('tb');
+    try {
+      if (token) sessionStorage.setItem('talkback:tb', token);
+      else token = sessionStorage.getItem('talkback:tb');
+    } catch (e) {}
+    if (pairingKey) {
+      try {
+        if (url.searchParams.has('tb') && token) localStorage.setItem(pairingKey, token);
+        else token = localStorage.getItem(pairingKey) || token;
+      } catch (e) {}
+    }
+    if (url.searchParams.has('tb')) {
+      url.searchParams.delete('tb');
+      try { history.replaceState(null, '', url); } catch (e) {}
+    }
+  }
+  const live = { on: !!token, ok: false, auth: true, ver: null, listening: false, hello: null, time: 0, stale: false };
   items.forEach((c) => { c.id = c.id || uid(); });
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const cut = (s, n = 120) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -136,9 +153,11 @@
     const start = pre.toString().length;
     return make(el, { target: { type: 'text selection', text: clean(quote) }, quote, start, end: start + quote.length });
   }
+  function captureContext() {
+    try { return typeof window.commentContext === 'function' ? window.commentContext() : null; } catch (err) { return null; }
+  }
   function make(el, extra) {
-    let context = null;
-    try { context = typeof window.commentContext === 'function' ? window.commentContext() : null; } catch (err) {}
+    const context = captureContext();
     return { n: items.length + 1, id: uid(), text: '', selector: selectorOf(el), section: sectionOf(el), at: new Date().toISOString(), context, ...extra };
   }
 
@@ -182,6 +201,7 @@
   root.innerHTML = `<style>
     :host{position:fixed;inset:0;pointer-events:none;z-index:2147483647;font:13px/1.4 system-ui,sans-serif;--blue:#0d99ff;--edge:16px}
     @media print{:host{display:none}}
+    :host-context(html[data-talkback-focus=pointer]) :focus-visible{outline:none}
     [hidden]{display:none!important}
     button{font:inherit;cursor:pointer;border:0;padding:0;color:inherit;background:none}
     .bar{position:fixed;${vert}:var(--edge);${horiz === 'center' ? 'left:50%;transform:translateX(-50%)' : horiz + ':var(--edge)'};pointer-events:auto}
@@ -204,7 +224,8 @@
     .st .ic svg{color:#8b8b8b}.bar[data-live=ok] .st .ic svg{color:#1fbf5a}.bar[data-live=wait] .st .ic svg{color:#f69b13}
     .panel{position:absolute;${vert}:calc(100% + 12px);${horiz === 'center' ? 'left:50%;transform:translateX(-50%)' : horiz + ':0'};width:min(calc(100vw - 32px),340px);box-sizing:border-box;padding:16px 18px;
       background:#000000e0;color:#dfdeda;border:1px solid #dfdeda24;border-radius:20px;backdrop-filter:blur(14px)}
-    .panel h4{margin:0 0 8px;font-size:14px;font-weight:600}.panel p{margin:6px 0;font-size:13px}
+    .panel .panel-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .panel h4{margin:0;font-size:14px;font-weight:600}.panel p{margin:6px 0;font-size:13px}
     .panel ul{margin:0;padding:0;list-style:none}.panel li{margin:5px 0;font-size:12.5px;padding-left:18px;position:relative}
     .panel li:before{content:'';position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:#8b8b8b}
     .panel li.ok:before{background:#1fbf5a}.panel li.bad:before{background:#e5484d}.panel li.wait:before{background:#f69b13}
@@ -269,7 +290,7 @@
   </style><div id="marks"></div><div class="hl" hidden></div><div class="tag" hidden></div><div id="pins"></div>
   <div class="bar${col ? ' col' : ''}">${tool('tg', 'Comment', 'Talkback (C)')}
   <div class="x">${tool('rl', 'Updated, reload', 'The page changed: reload it')}${tool('st', 'Live', 'Live link status')}${tool('cl', '', 'Clear all comments')}${tool('cp', 'Copy JSON', 'Copy every comment as JSON')}${tool('dl', '<span class="nw"><span class="n"></span></span><span class="hw"><span class="h">Download comments</span></span>', 'Download every comment as JSON')}</div>
-  <div class="panel" hidden></div><div class="tip" hidden><p>Select text, or click anything on the page, to pin a comment there.</p><div><span>Esc exits · C toggles</span><button>Got it</button></div></div></div>`;
+  <div class="panel" id="talkback-status-panel" hidden></div><div class="tip" hidden><p>Select text, or click anything on the page, to pin a comment there.</p><div><span>Esc exits · C toggles</span><button>Got it</button></div></div></div>`;
   if (window.talkbackOptions && window.talkbackOptions.css) root.appendChild(document.createElement('style')).textContent = window.talkbackOptions.css;
   const $ = (s) => root.querySelector(s);
   const pins = $('#pins'), marks = $('#marks'), hl = $('.hl'), tag = $('.tag'), bar = $('.bar');
@@ -312,6 +333,7 @@
     const n = items.length, dl = $('.dl'), cl = $('.cl');
     bar.classList.toggle('on', on);
     $('.tg').setAttribute('aria-pressed', on);
+    $('.tg').setAttribute('aria-keyshortcuts', 'C');
     pins.hidden = marks.hidden = !on;
     $('.cp').hidden = cl.hidden = !on || !n;
     dl.hidden = !n || (!on && !dirty);
@@ -322,8 +344,8 @@
     cl.classList.toggle('arm', !!armed);
     $('.st').hidden = !live.on;
     $('.rl').hidden = !live.stale;
-    bar.dataset.live = !live.on ? '' : !live.ok ? 'off' : live.listening ? 'ok' : 'wait';
-    say($('.st'), !live.ok ? 'Offline' : live.listening ? 'Live' : 'Nobody listening');
+    bar.dataset.live = !live.on ? '' : !live.ok ? 'off' : live.listening || live.mailbox ? 'ok' : 'wait';
+    say($('.st'), !live.ok ? 'Offline' : live.mailbox ? 'Mailbox' : live.listening ? 'Live' : 'Nobody listening');
     for (const [c, b] of pinEls) b.dataset.st = stOf(c);
     $('.tip p').textContent = 'Select text, or click anything on the page, to pin a comment there.' + (live.on || cc ? '' : ' To talk with your agent here, tell it: “Go live with Talkback on this page”.');
     paintLive();
@@ -369,7 +391,7 @@
     el.className = 'box' + (pinInside() ? ' inside' : '') + (turnsLeft() ? ' left' : '');
     el.style.setProperty('--c', colorOf(c));
     const pin = '<div class="bub"></div>';
-    el.innerHTML = (pinInside() ? '' : pin) + '<div class="card"><div class="conv" hidden></div><div class="cmp">' + (pinInside() ? pin : '') + '<textarea rows="1" aria-label="Comment" placeholder="Add a comment"></textarea><button class="cb del" title="Delete" aria-label="Delete">' + TRASH + '</button><button class="cb go" title="' + (live.on || cc ? 'Send to agent (Enter)' : 'Save (Enter)') + '" aria-label="Send">' + SEND + '</button></div></div>';
+    el.innerHTML = (pinInside() ? '' : pin) + '<div class="card"><div class="conv" hidden></div><div class="cmp">' + (pinInside() ? pin : '') + '<textarea rows="1" aria-label="Comment" placeholder="Add a comment"></textarea><button class="cb del" title="Delete" aria-label="Delete">' + TRASH + '</button><button class="cb go" title="' + (live.on && wantsMailbox ? 'Save to Chat (Enter)' : live.on || cc ? 'Send to agent (Enter)' : 'Save (Enter)') + '" aria-label="Send">' + SEND + '</button></div></div>';
     const ta = el.querySelector('textarea'), go = el.querySelector('.go'), del = el.querySelector('.del');
     const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; go.disabled = !ta.value.trim(); };
     const talking = chat() && (c.msgs || []).length; // a conversation: the field is for the next message
@@ -450,16 +472,16 @@
   })();
 
   // While commenting, the page must not react to clicks. Text keeps its default so it can be selected.
-  const inUi = (e) => e.composedPath().includes(host);
+  const inUi = (e) => e.composedPath().includes(host) || mailbox?.owns(e);
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick'])
     document.addEventListener(t, (e) => {
-      if (!on || inUi(e)) return;
+      if (!on || e.button !== 0 || inUi(e)) return;
       e.stopPropagation();
       const t = e.type === 'mouseup' ? null : targetAt(e.clientX, e.clientY);
       if (!t || !t.txt) e.preventDefault();
     }, true);
   document.addEventListener('mouseup', (e) => {
-    if (!on || inUi(e) || (box && (!box.isNew || box.el.querySelector('textarea').value))) return;
+    if (!on || e.button !== 0 || inUi(e) || (box && (!box.isNew || box.el.querySelector('textarea').value))) return;
     const c = fromSelection();
     if (!c) return;
     closeBox(false); // an empty box left by the first click of a double-click
@@ -470,7 +492,7 @@
   document.addEventListener('pointermove', (e) => { if (on && !box) highlight(inUi(e) || e.buttons ? null : targetAt(e.clientX, e.clientY)); }, true);
   document.addEventListener('scroll', () => highlight(null), true);
   document.addEventListener('click', (e) => {
-    if (!on || inUi(e)) return;
+    if (!on || e.button !== 0 || inUi(e)) return;
     e.preventDefault();
     e.stopPropagation();
     if (picked) return;
@@ -488,9 +510,13 @@
   }, true);
 
   document.addEventListener('keydown', (e) => {
-    const t = e.composedPath()[0];
     if (e.key === 'Escape') return panelOpen ? closePanel() : box ? closeBox(false) : setMode(false);
-    if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(input|textarea|select)$/i.test(t.localName) && !t.isContentEditable) setMode(!on);
+    if (e.key.toLowerCase() !== 'c' || e.defaultPrevented || e.repeat || e.isComposing ||
+        e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !window.getSelection()?.isCollapsed) return;
+    if (e.composedPath().some(node => node instanceof HTMLElement &&
+        (node.isContentEditable || node.matches('input,textarea,select,[role=textbox],[role=combobox]')))) return;
+    e.preventDefault();
+    setMode(!on);
   });
 
   const exportData = () => {
@@ -501,9 +527,9 @@
       exportedAt: new Date().toISOString(),
       comments: items.map((c) => ({
         n: c.n, comment: c.text, section: c.section, target: c.target, selector: c.selector,
-        ...(isText(c) ? {} : { positionInTarget: { x: +(c.fx * 100).toFixed(1) + '%', y: +(c.fy * 100).toFixed(1) + '%' } }),
+        ...(isText(c) || !Number.isFinite(c.fx) || !Number.isFinite(c.fy) ? {} : { positionInTarget: { x: +(c.fx * 100).toFixed(1) + '%', y: +(c.fy * 100).toFixed(1) + '%' } }),
         ...(c.context ? { context: c.context } : {}),
-        ...((c.msgs || []).length ? { conversation: c.msgs.map((m) => ({ from: m.who, text: m.text })) } : {}),
+        ...((c.msgs || []).length ? { conversation: c.msgs.map((m) => ({ from: m.who, text: m.text, ...(m.context ? { context: m.context } : {}) })) } : {}),
       })),
       ...(extras ? { extras } : {}),
     };
@@ -552,10 +578,22 @@
   function stOf(c) { return c.resolved ? 'resolved' : !(c.msgs || []).length ? '' : c.msgs.some((m) => !m.sent) ? 'queued' : c.st || 'ready'; }
   const wire = (c) => ({ id: c.id, target: c.target, selector: c.selector, section: c.section, context: c.context, quote: c.quote, start: c.start, end: c.end, fx: c.fx, fy: c.fy });
   async function api(path, body) {
-    const r = await fetch('/_tb/' + path + '?tb=' + token + '&page=' + encodeURIComponent(pagePath), body ? { method: 'POST', body: JSON.stringify({ ...body, page: pagePath }) } : {});
+    const options = { headers: { 'x-talkback-token': token } };
+    if (body) {
+      options.method = 'POST';
+      options.body = JSON.stringify({ ...body, page: pagePath });
+    }
+    const r = await fetch('/_tb/' + path + '?page=' + encodeURIComponent(pagePath), options);
     live.auth = r.status !== 401;
-    if (!r.ok) throw new Error(r.status);
-    return r.json();
+    if (!live.auth) {
+      try {
+        if (pairingKey && localStorage.getItem(pairingKey) === token) localStorage.removeItem(pairingKey);
+        if (sessionStorage.getItem('talkback:tb') === token) sessionStorage.removeItem('talkback:tb');
+      } catch (e) {}
+    }
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'The Talkback helper returned ' + r.status + '.');
+    return data;
   }
   // The pin carries the state: your initial-free person while your message waits, the agent's spark when it spoke last, a tick when resolved.
   function paintPin() {
@@ -582,6 +620,11 @@
     h('span', 'stl', cc ? (c.resolved ? 'Resolved' : ms.some((m) => m.err) ? 'Not sent' : ms.some((m) => !m.sent) ? 'Sending…' : 'Sent to Claude') : STL[stOf(c)] + (stOf(c) === 'picked' ? ' ' + hm(ms.filter((m) => m.picked).pop().picked) : ''), hd);
     if (c.resolved) h('span', 'first', '· ' + cut(c.text || ms[0].text, 60), hd);
     else { const [icon, name] = chipOf(c), chip = h('span', 'chip', undefined, hd); chip.innerHTML = icon; h('span', '', name, chip); }
+    if (mailbox && live.on) {
+      const button = h('button', '', 'Chat', hd);
+      button.type = 'button';
+      button.onclick = () => { closeBox(true); mailbox.open(c.id); };
+    }
     const rs = h('button', 'rs', undefined, hd);
     rs.innerHTML = c.resolved ? PIN.back : PIN.tick;
     rs.title = c.resolved ? 'Reopen' : 'Resolve'; rs.setAttribute('aria-label', rs.title);
@@ -611,7 +654,7 @@
     if (!text) return;
     if (box.isNew) { items.push(c); box.isNew = false; el.classList.add('review'); }
     if (!(c.msgs || []).length) c.text = text;
-    (c.msgs = c.msgs || []).push({ who: 'user', text, at: new Date().toISOString(), mid: uid(), sent: 0 });
+    (c.msgs = c.msgs || []).push({ who: 'user', text, at: new Date().toISOString(), mid: uid(), sent: 0, ...(wantsMailbox ? { context: c.msgs?.length ? captureContext() : c.context } : {}) });
     c.resolved = false;
     c.rsDirty = 0;
     ta.value = '';
@@ -622,6 +665,8 @@
     if (cc) deliverAll(); else sync();
   }
   function merge(s) {
+    mailbox?.update(s);
+    live.mailbox = !!s.agents;
     live.ver = s.version; live.listening = s.listening; live.hello = s.hello;
     if (!live.time) live.time = s.pageTime; else if (s.pageTime > live.time + 1) live.stale = true;
     for (const t of s.threads) {
@@ -643,7 +688,7 @@
     syncing = true;
     try {
       for (const c of items.slice()) {
-        for (const m of c.msgs || []) if (!m.sent) { await api('send', { thread: wire(c), text: m.text, mid: m.mid, at: m.at }); m.sent = 1; }
+        for (const m of c.msgs || []) if (!m.sent) { await api('send', { thread: wire(c), text: m.text, mid: m.mid, at: m.at, ...(wantsMailbox ? { context: m.context, hold: true } : {}) }); m.sent = 1; }
         if (c.rsDirty) { await api('resolve', { id: c.id, resolved: !!c.resolved }); c.rsDirty = 0; }
       }
       const n = items.length;
@@ -651,12 +696,13 @@
       live.ok = true;
       save();
       if (items.length !== n) render();
-    } catch (e) { live.ok = false; }
+    } catch (e) { live.ok = false; if (!live.auth) mailbox?.update(null); }
     syncing = false;
     syncBar();
   }
   // Pins re-attach by data-comment name, then by their text; failing both, a conversation moves to the Detached list.
   function reattach(c) {
+    if (c.target?.type === 'page' && !c.selector) return true;
     const el0 = findEl(c);
     if (el0 && (!isText(c) || rangeOf(c, el0))) return true;
     const text = isText(c) ? c.quote : c.target && c.target.text;
@@ -677,7 +723,13 @@
     guideSeen = true;
     try { localStorage.setItem(GUIDE, '1'); } catch (e) {}
   }
-  function closePanel() { seeGuide(); panelOpen = false; syncBar(); }
+  function closePanel() {
+    const restoreFocus = $('.panel').contains(root.activeElement);
+    seeGuide();
+    panelOpen = false;
+    syncBar();
+    if (restoreFocus) $('.st').focus({ preventScroll: true });
+  }
   function reload() {
     try {
       const f = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch (e) { return null; } };
@@ -690,6 +742,8 @@
     if (!guideSeen && live.ok && !panelOpen) panelOpen = guide = true;
     const pn = $('.panel');
     pn.hidden = !panelOpen;
+    $('.st').setAttribute('aria-controls', pn.id);
+    $('.st').setAttribute('aria-expanded', String(panelOpen));
     paintConv();
     if (!panelOpen) return;
     const sig = JSON.stringify([guide, live, items.filter((c) => c.detached).map((c) => c.id)]);
@@ -698,20 +752,25 @@
     pn.textContent = '';
     if (guide) {
       h('h4', '', 'Talking with your agent', pn);
-      h('p', '', 'Point at anything and write. Send goes to your agent, and the dots show where each message stands. Only you resolve a conversation.', pn);
+      h('p', '', live.mailbox
+        ? 'Pin a note and save it to Chat. Choose an agent in the sidebar when you are ready to send.'
+        : 'Point at anything and write. Send goes to your agent, and the dots show where each message stands. Only you resolve a conversation.', pn);
       const row = h('div', 'row', undefined, pn);
       h('button', '', 'Got it', row).onclick = closePanel;
       return;
     }
-    h('h4', '', 'Talkback live', pn);
+    const heading = h('div', 'panel-title', undefined, pn);
+    h('h4', '', 'Talkback live', heading);
+    h('button', 'panel-close', 'Close', heading).onclick = closePanel;
     const ul = h('ul', '', undefined, pn);
     const line = (cls, text, note) => { const li = h('li', cls, text, ul); if (note) h('small', '', note, li); };
     line('ok', 'Opened from the helper’s link');
     line(live.ok ? (live.ver === LIVE_V ? 'ok' : 'bad') : 'bad', live.ok ? 'Helper found, version ' + live.ver : 'Helper not answering',
       !live.ok ? 'It may have stopped (computer asleep, session ended). Messages wait here and go out when it is back. Ask your agent: “Go live with Talkback on this page”.' : live.ver !== LIVE_V ? 'Update Talkback in this page (page ' + LIVE_V + ', helper ' + live.ver + ').' : '');
     line(live.auth ? (live.ok ? 'ok' : '') : 'bad', live.auth ? 'Secret token accepted' : 'Token not accepted', live.auth ? '' : 'Open the link your agent gave you.');
-    line(live.listening ? 'ok' : live.ok ? 'wait' : '', live.listening ? 'Agent listening' : 'Nobody is listening', live.listening || !live.ok ? '' : 'Messages wait. Copy prompt and paste it in your agent’s chat.');
-    line(live.hello ? 'ok' : '', live.hello ? 'Agent answered at ' + hm(live.hello) : 'Waiting for the agent’s “I’m listening”');
+    if (live.mailbox) line('ok', 'Mailbox available', 'Open Chat to send a saved note.');
+    else line(live.listening ? 'ok' : live.ok ? 'wait' : '', live.listening ? 'Agent listening' : 'Nobody is listening', live.listening || !live.ok ? '' : 'Messages wait. Copy prompt and paste it in your agent’s chat.');
+    if (!live.mailbox || live.hello) line(live.hello ? 'ok' : '', live.hello ? 'Agent answered at ' + hm(live.hello) : 'Waiting for the agent’s “I’m listening”');
     const lost = items.filter((c) => c.detached);
     if (lost.length) {
       h('p', '', 'Detached: the thing they point at is gone', pn);
@@ -777,6 +836,15 @@
     setInterval(() => { try { const f = (fn) => (typeof fn === 'function' ? fn() : null); sessionStorage.setItem(RS, JSON.stringify({ scroll: [scrollX, scrollY], context: f(window.commentContext), extras: f(window.commentExtras) })); } catch (e) {} }, 2000);
     restoreState();
   })();
+  if (wantsMailbox && typeof installTalkbackMailbox === 'function') {
+    const liveLink = () => {
+      if (!token || !live.auth) return '';
+      const url = new URL(location.href);
+      url.searchParams.set('tb', token);
+      return url.href;
+    };
+    mailbox = installTalkbackMailbox({ request: api, context: captureContext, live: () => live.on && live.auth, liveLink });
+  }
   render();
   if (live.on) {
     sync();
