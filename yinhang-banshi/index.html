@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生存中文：银行办事 · 开卡·换汇·更新信息</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #0d47a1;
+      --success: #0f9d58;
+      --warning: #f4b400;
+      --danger: #db4437;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 80px;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    header {
+      background: linear-gradient(135deg, #1a73e8, #0d47a1);
+      color: white;
+      padding: 16px 20px 24px;
+      border-radius: 0 0 24px 24px;
+      margin: -16px -16px 24px;
+      text-align: center;
+    }
+    .header-nav {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 6px;
+    }
+    .lesson-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      margin: -6px 0 -6px -8px;
+      border-radius: 12px;
+      color: white;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.2;
+      background: rgba(255, 255, 255, 0.14);
+      transition: background 0.18s;
+    }
+    .lesson-home:hover { background: rgba(255, 255, 255, 0.24); }
+    .lesson-home:focus-visible {
+      outline: 3px solid #ffdd72;
+      outline-offset: 2px;
+    }
+    header h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    header .sub { opacity: 0.9; font-size: 0.95rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin-top: 10px;
+    }
+    section {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin-bottom: 14px;
+      line-height: 1.35;
+    }
+    h3 { font-size: 1.05rem; margin: 18px 0 10px; color: var(--primary-dark); }
+    .goal-list { padding-left: 20px; }
+    .goal-list li { margin-bottom: 6px; }
+    .tip {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.92rem;
+      margin-top: 14px;
+    }
+    /* Vocabulary cards */
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .vocab-card {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      user-select: none;
+      border: 2px solid transparent;
+    }
+    .vocab-card:hover { transform: translateY(-2px); }
+    .vocab-card.flipped {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+    .vocab-card .hanzi { font-size: 1.25rem; font-weight: 600; }
+    .vocab-card .pinyin { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .vocab-card .meaning {
+      font-size: 0.82rem;
+      color: var(--primary-dark);
+      margin-top: 6px;
+      display: none;
+    }
+    .vocab-card.flipped .meaning { display: block; }
+    .vocab-card.flipped .hanzi,
+    .vocab-card.flipped .pinyin { display: none; }
+    /* Dialogues */
+    .dialogue {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+    }
+    .dialogue .role {
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+    .dialogue .cn { font-size: 1.05rem; margin-bottom: 4px; }
+    .dialogue .py { font-size: 0.88rem; color: var(--muted); }
+    .dialogue .en { font-size: 0.85rem; color: #475569; margin-top: 6px; font-style: italic; }
+    /* Phrase chips */
+    .phrase-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .phrase {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+    /* Games */
+    .score-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-weight: 600;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .match-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .match-item {
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+    }
+    .match-item.selected { border-color: var(--primary); background: #dbeafe; }
+    .match-item.correct { border-color: var(--success); background: #d1fae5; }
+    .match-item.wrong { border-color: var(--danger); background: #fee2e2; }
+    .match-item.used { opacity: 0.5; pointer-events: none; }
+    .quiz-q {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .quiz-q p { margin-bottom: 10px; font-weight: 500; }
+    .options { display: flex; flex-direction: column; gap: 8px; }
+    .opt {
+      background: white;
+      border: 1.5px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .opt:hover { border-color: var(--primary); }
+    .opt.correct { background: #d1fae5; border-color: var(--success); }
+    .opt.wrong { background: #fee2e2; border-color: var(--danger); }
+    .opt.disabled { pointer-events: none; }
+    .blank {
+      display: inline-block;
+      min-width: 80px;
+      border-bottom: 2px solid var(--primary);
+      text-align: center;
+      margin: 0 4px;
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .blank.filled { color: var(--success); border-color: var(--success); }
+    .choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .choice-btn {
+      background: #e0f2fe;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .choice-btn:hover { background: #bae6fd; }
+    .choice-btn.used { opacity: 0.4; pointer-events: none; }
+    .role-task {
+      background: #fef3c7;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .role-task .task-title { font-weight: 600; margin-bottom: 8px; }
+    .summary-box {
+      background: #ecfdf5;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .summary-box ul { padding-left: 20px; margin-top: 8px; }
+    .summary-box li { margin-bottom: 4px; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .progress {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .progress .total { font-weight: 700; color: var(--primary); }
+    button.reset-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .hidden { display: none !important; }
+
+    /* Offline word translation popups */
+    .chinese-word {
+      border-radius: 3px;
+      transition: background-color 0.12s;
+    }
+    .chinese-word[tabindex="0"] {
+      cursor: help;
+    }
+    .chinese-word-active {
+      text-decoration: underline dotted;
+      text-underline-offset: 0.18em;
+      background-color: rgba(26, 115, 232, 0.14);
+    }
+    header .chinese-word-active,
+    button.reset-btn .chinese-word-active {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+    .chinese-word:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    header .chinese-word:focus-visible {
+      outline-color: #ffdd72;
+    }
+    .word-tooltip {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      width: max-content;
+      max-width: min(260px, calc(100vw - 16px));
+      padding: 9px 12px;
+      border: 1px solid #0b336f;
+      border-radius: 10px;
+      background: #142847;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+      font-size: 0.88rem;
+      line-height: 1.38;
+      text-align: left;
+    }
+    .word-tooltip span { display: block; }
+    .word-tooltip .tooltip-pinyin {
+      color: #ffdd72;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vocab-card, .match-item, .opt, .lesson-home, .chinese-word {
+        transition: none;
+      }
+      .vocab-card:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-nav">
+        <a class="lesson-home" href="../index.html#yinhang-banshi" aria-label="返回课程选择"><span aria-hidden="true">←</span><span>课程</span></a>
+      </div>
+      <h1>🏦 银行办事</h1>
+      <div class="sub">生存中文 · 外国人在中国开卡、换汇、更新信息</div>
+      <div class="badge">HSK3–4 · 约 50–60 分钟 · 纯中文实用口语</div>
+    </header>
+
+    <!-- 目标 -->
+    <section>
+      <h2>🎯 今天的目标</h2>
+      <ul class="goal-list">
+        <li>能顺利开户并拿到银行卡</li>
+        <li>会办理外汇兑换（换汇）</li>
+        <li>能更新护照、手机号等重要信息</li>
+        <li>听懂柜员的常见问话并正确回应</li>
+      </ul>
+      <div class="tip">
+        💡 外国人开户通常需要：护照 + 有效签证/居留许可 + 手机号。部分银行还要求工作证明或住址证明。建议提前预约或避开高峰时段。
+      </div>
+    </section>
+
+    <!-- 核心词汇 -->
+    <section>
+      <h2>📚 核心词汇（点击翻转看意思）</h2>
+      <p style="font-size:0.9rem;color:var(--muted);margin-bottom:8px;">共 12 个重点词，点击卡片查看拼音和释义</p>
+      <div class="vocab-grid" id="vocabGrid">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- 实用对话 -->
+    <section>
+      <h2>💬 实用高频句型</h2>
+      <p style="font-size:0.9rem;color:var(--muted);">直接能用的真实对话</p>
+
+      <h3>1️⃣ 开户办卡</h3>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">你好，我想开一个银行账户，办一张银行卡。</div>
+        <div class="py">Nǐ hǎo, wǒ xiǎng kāi yí gè yínháng zhànghù, bàn yì zhāng yínhángkǎ.</div>
+        <div class="en">Hello, I’d like to open a bank account and get a bank card.</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">柜员</div>
+        <div class="cn">好的，请出示您的护照和签证（或居留许可）。</div>
+        <div class="py">Hǎo de, qǐng chūshì nín de hùzhào hé qiānzhèng (huò jūliú xǔkě).</div>
+        <div class="en">Okay, please show your passport and visa (or residence permit).</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">这是我的护照和居留许可。手机号也需要绑定吗？</div>
+        <div class="py">Zhè shì wǒ de hùzhào hé jūliú xǔkě. Shǒujī hào yě xūyào bǎngdìng ma?</div>
+        <div class="en">Here’s my passport and residence permit. Do I also need to bind a phone number?</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">柜员</div>
+        <div class="cn">是的，请输入您的手机号，然后设置六位数字密码。</div>
+        <div class="py">Shì de, qǐng shūrù nín de shǒujī hào, ránhòu shèzhì liù wèi shùzì mìmǎ.</div>
+        <div class="en">Yes, please enter your phone number, then set a six-digit PIN.</div>
+      </div>
+
+      <h3>2️⃣ 换汇（外汇兑换）</h3>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">你好，我想把美元换成人民币。</div>
+        <div class="py">Nǐ hǎo, wǒ xiǎng bǎ Měiyuán huàn chéng Rénmínbì.</div>
+        <div class="en">Hello, I’d like to exchange US dollars for RMB.</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">柜员</div>
+        <div class="cn">好的，请出示护照。今天的汇率是 1 美元兑换 7.1 元人民币左右。</div>
+        <div class="py">Hǎo de, qǐng chūshì hùzhào. Jīntiān de huìlǜ shì 1 Měiyuán duìhuàn 7.1 yuán Rénmínbì zuǒyòu.</div>
+        <div class="en">Okay, please show your passport. Today’s rate is about 1 USD = 7.1 RMB.</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">我想换 500 美元，可以吗？需要填表吗？</div>
+        <div class="py">Wǒ xiǎng huàn wǔbǎi Měiyuán, kěyǐ ma? Xūyào tián biǎo ma?</div>
+        <div class="en">I’d like to exchange 500 dollars, is that okay? Do I need to fill in a form?</div>
+      </div>
+
+      <h3>3️⃣ 更新护照 / 手机号</h3>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">你好，我的护照换新了，需要更新银行预留信息。</div>
+        <div class="py">Nǐ hǎo, wǒ de hùzhào huàn xīn le, xūyào gēngxīn yínháng yùliú xìnxī.</div>
+        <div class="en">Hello, I’ve got a new passport and need to update the information on file with the bank.</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">柜员</div>
+        <div class="cn">好的，请出示新护照和旧护照（或复印件），还有您的银行卡。</div>
+        <div class="py">Hǎo de, qǐng chūshì xīn hùzhào hé jiù hùzhào (huò fùyìnjiàn), háiyǒu nín de yínhángkǎ.</div>
+        <div class="en">Okay, please show the new passport and the old one (or a copy), plus your bank card.</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">你</div>
+        <div class="cn">我的手机号也换了，能一起改吗？</div>
+        <div class="py">Wǒ de shǒujī hào yě huàn le, néng yìqǐ gǎi ma?</div>
+        <div class="en">My phone number has also changed. Can we update that at the same time?</div>
+      </div>
+      <div class="dialogue">
+        <div class="role">柜员</div>
+        <div class="cn">可以。请输入新手机号，我们会发验证码到您手机上。</div>
+        <div class="py">Kěyǐ. Qǐng shūrù xīn shǒujī hào, wǒmen huì fā yànzhèngmǎ dào nín shǒujī shàng.</div>
+        <div class="en">Yes. Please enter the new number; we’ll send a verification code to your phone.</div>
+      </div>
+
+      <h3>📱 常用短语速记</h3>
+      <div class="phrase-list">
+        <span class="phrase">开户</span>
+        <span class="phrase">办卡</span>
+        <span class="phrase">设置密码</span>
+        <span class="phrase">绑定手机号</span>
+        <span class="phrase">换汇 / 兑换外汇</span>
+        <span class="phrase">汇率</span>
+        <span class="phrase">更新信息</span>
+        <span class="phrase">预留手机号</span>
+        <span class="phrase">居留许可</span>
+        <span class="phrase">出示护照</span>
+        <span class="phrase">取号</span>
+        <span class="phrase">柜台</span>
+        <span class="phrase">网银 / 手机银行</span>
+        <span class="phrase">验证码</span>
+      </div>
+    </section>
+
+    <!-- 游戏1：词汇配对 -->
+    <section>
+      <h2>🎮 游戏1：词汇配对</h2>
+      <div class="score-bar">
+        <span>点击左边和右边对应的内容</span>
+        <span>⭐ 得分： <span id="matchScore">0</span> / 8</span>
+      </div>
+      <div class="match-area" id="matchArea">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- 游戏2：情景选择题 -->
+    <section>
+      <h2>🎯 游戏2：情景选择题</h2>
+      <div class="score-bar">
+        <span>根据真实情况选择最合适的回答</span>
+        <span>⭐ 得分： <span id="quizScore">0</span> / 5</span>
+      </div>
+      <div id="quizArea">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- 游戏3：选词填空 -->
+    <section>
+      <h2>✏️ 游戏3：选词填空</h2>
+      <div class="score-bar">
+        <span>点击空白处，选择正确的词填入</span>
+        <span>⭐ 得分： <span id="fillScore">0</span> / 6</span>
+      </div>
+      <div id="fillArea">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- 角色扮演 -->
+    <section>
+      <h2>🎭 综合练习：角色扮演</h2>
+      <p style="font-size:0.9rem;color:var(--muted);margin-bottom:12px;">选择最自然、最合适的说法</p>
+      <div id="roleArea">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- 总结 -->
+    <section>
+      <h2>📝 今天学到了什么？</h2>
+      <div class="summary-box">
+        <strong>核心词汇：</strong> 开户、银行卡、密码、换汇、汇率、护照、居留许可、更新信息、预留手机号、验证码、柜台、取号
+        <br><br>
+        <strong>关键表达：</strong>
+        <ul>
+          <li>我想开一个银行账户，办一张银行卡。</li>
+          <li>请出示您的护照和居留许可。</li>
+          <li>我想把美元换成人民币。今天汇率是多少？</li>
+          <li>我的护照换新了，需要更新银行预留信息。</li>
+          <li>手机号也换了，能一起改吗？</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 课后任务 -->
+    <section>
+      <h2>🏠 课后小任务</h2>
+      <p>请用今天学的句子，完成以下任意一项：</p>
+      <ul class="goal-list" style="margin-top:10px;">
+        <li>模拟一段完整的开户对话（从取号到设置密码）</li>
+        <li>写清楚你要换汇时会说的三句话</li>
+        <li>练习“更新护照 + 换手机号”的完整流程表达</li>
+      </ul>
+      <div class="tip" style="margin-top:14px;">
+        💡 下次可以分享你实际去银行时用到的句子，我们一起完善！
+      </div>
+    </section>
+
+    <footer>
+      生存中文 · 银行办事<br>
+      适合在中国生活的外国人 · HSK3–4
+    </footer>
+  </div>
+
+  <div class="progress">
+    <div>总分： <span class="total" id="totalScore">0</span> / 24</div>
+    <button class="reset-btn" onclick="location.reload()">重新开始</button>
+  </div>
+
+  <div class="word-tooltip" id="wordTooltip" role="tooltip" hidden>
+    <span class="tooltip-pinyin" lang="zh-Latn"></span>
+    <span class="tooltip-english" lang="en"></span>
+  </div>
+  <div class="sr-only" id="wordAnnouncer" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    // ========== 核心词汇 ==========
+    const vocab = [
+      { hanzi: "开户", pinyin: "kāihù", meaning: "open a bank account" },
+      { hanzi: "银行卡", pinyin: "yínhángkǎ", meaning: "bank card (debit card)" },
+      { hanzi: "密码", pinyin: "mìmǎ", meaning: "password / PIN" },
+      { hanzi: "换汇", pinyin: "huànhuì", meaning: "exchange foreign currency" },
+      { hanzi: "汇率", pinyin: "huìlǜ", meaning: "exchange rate" },
+      { hanzi: "护照", pinyin: "hùzhào", meaning: "passport" },
+      { hanzi: "居留许可", pinyin: "jūliú xǔkě", meaning: "residence permit" },
+      { hanzi: "更新信息", pinyin: "gēngxīn xìnxī", meaning: "update information" },
+      { hanzi: "预留手机号", pinyin: "yùliú shǒujīhào", meaning: "registered phone number" },
+      { hanzi: "验证码", pinyin: "yànzhèngmǎ", meaning: "verification code" },
+      { hanzi: "柜台", pinyin: "guìtái", meaning: "counter / teller window" },
+      { hanzi: "取号", pinyin: "qǔhào", meaning: "take a number (queue ticket)" }
+    ];
+
+    const vocabGrid = document.getElementById("vocabGrid");
+    vocab.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "vocab-card";
+      card.innerHTML = `
+        <div class="hanzi">${v.hanzi}</div>
+        <div class="pinyin">${v.pinyin}</div>
+        <div class="meaning">${v.meaning}</div>
+      `;
+      card.onclick = () => card.classList.toggle("flipped");
+      vocabGrid.appendChild(card);
+    });
+
+    // ========== 游戏1：配对 ==========
+    const matchPairs = [
+      { left: "开户", right: "open a bank account" },
+      { left: "换汇", right: "exchange foreign currency" },
+      { left: "汇率", right: "exchange rate" },
+      { left: "居留许可", right: "residence permit" },
+      { left: "验证码", right: "verification code" },
+      { left: "柜台", right: "teller window" },
+      { left: "预留手机号", right: "registered phone number" },
+      { left: "取号", right: "take a queue number" }
+    ];
+
+    let matchScore = 0;
+    let selectedLeft = null;
+    let selectedRight = null;
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    const matchArea = document.getElementById("matchArea");
+    const leftItems = shuffle(matchPairs.map(p => p.left));
+    const rightItems = shuffle(matchPairs.map(p => p.right));
+
+    leftItems.forEach(text => {
+      const el = document.createElement("div");
+      el.className = "match-item";
+      el.textContent = text;
+      el.dataset.side = "left";
+      el.dataset.value = text;
+      el.onclick = () => handleMatch(el);
+      matchArea.appendChild(el);
+    });
+    rightItems.forEach(text => {
+      const el = document.createElement("div");
+      el.className = "match-item";
+      el.textContent = text;
+      el.dataset.side = "right";
+      el.dataset.value = text;
+      el.onclick = () => handleMatch(el);
+      matchArea.appendChild(el);
+    });
+
+    function handleMatch(el) {
+      if (el.classList.contains("used") || el.classList.contains("correct")) return;
+      if (el.dataset.side === "left") {
+        if (selectedLeft) selectedLeft.classList.remove("selected");
+        selectedLeft = el;
+        el.classList.add("selected");
+      } else {
+        if (selectedRight) selectedRight.classList.remove("selected");
+        selectedRight = el;
+        el.classList.add("selected");
+      }
+      if (selectedLeft && selectedRight) {
+        const leftEl = selectedLeft;
+        const rightEl = selectedRight;
+        const pair = matchPairs.find(p => p.left === leftEl.dataset.value);
+        if (pair && pair.right === rightEl.dataset.value) {
+          leftEl.classList.add("correct", "used");
+          rightEl.classList.add("correct", "used");
+          matchScore++;
+          document.getElementById("matchScore").textContent = matchScore;
+          updateTotal();
+        } else {
+          leftEl.classList.add("wrong");
+          rightEl.classList.add("wrong");
+          setTimeout(() => {
+            leftEl.classList.remove("selected", "wrong");
+            rightEl.classList.remove("selected", "wrong");
+          }, 600);
+        }
+        selectedLeft = null;
+        selectedRight = null;
+      }
+    }
+
+    // ========== 游戏2：选择题 ==========
+    const quizData = [
+      {
+        q: "你想开户，柜员说“请出示证件”，你应该拿出什么？",
+        options: ["护照和居留许可", "只有身份证", "驾驶证", "学生证"],
+        answer: 0
+      },
+      {
+        q: "柜员让你设置密码，通常是几位数字？",
+        options: ["4位", "6位", "8位", "不限"],
+        answer: 1
+      },
+      {
+        q: "你想把美元换成人民币，最直接的说法是？",
+        options: ["我想存钱", "我想把美元换成人民币", "我要取钱", "我要转账"],
+        answer: 1
+      },
+      {
+        q: "护照换新了，去银行应该怎么说？",
+        options: ["我要销户", "我的护照换新了，需要更新银行预留信息", "我要办信用卡", "我要贷款"],
+        answer: 1
+      },
+      {
+        q: "手机号换了，柜员会发什么到你新手机上？",
+        options: ["账单", "验证码", "广告", "快递"],
+        answer: 1
+      }
+    ];
+
+    let quizScore = 0;
+    const quizArea = document.getElementById("quizArea");
+    quizData.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "quiz-q";
+      div.innerHTML = `<p>${idx + 1}. ${item.q}</p>`;
+      const opts = document.createElement("div");
+      opts.className = "options";
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement("div");
+        btn.className = "opt";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (btn.classList.contains("disabled")) return;
+          opts.querySelectorAll(".opt").forEach(o => o.classList.add("disabled"));
+          if (i === item.answer) {
+            btn.classList.add("correct");
+            quizScore++;
+            document.getElementById("quizScore").textContent = quizScore;
+            updateTotal();
+          } else {
+            btn.classList.add("wrong");
+            opts.children[item.answer].classList.add("correct");
+          }
+        };
+        opts.appendChild(btn);
+      });
+      div.appendChild(opts);
+      quizArea.appendChild(div);
+    });
+
+    // ========== 游戏3：选词填空 ==========
+    const fillData = [
+      { sentence: "外国人开户一般需要出示______和______。", answers: ["护照", "居留许可"], choices: ["护照", "居留许可", "驾驶证", "学生证", "发票"] },
+      { sentence: "设置银行卡密码通常是______位数字。", answers: ["六"], choices: ["四", "六", "八", "十"] },
+      { sentence: "我想把欧元______成人民币，请问今天______是多少？", answers: ["换", "汇率"], choices: ["换", "存", "取", "汇率", "利息"] },
+      { sentence: "护照换新以后，要去银行______预留信息。", answers: ["更新"], choices: ["删除", "更新", "打印", "复印"] },
+      { sentence: "修改手机号时，银行会发送______到你的新手机。", answers: ["验证码"], choices: ["账单", "验证码", "广告", "合同"] },
+      { sentence: "进入银行后，先在机器上______，然后到______办理业务。", answers: ["取号", "柜台"], choices: ["取号", "排队", "柜台", "ATM", "网银"] }
+    ];
+
+    let fillScore = 0;
+    const fillArea = document.getElementById("fillArea");
+    const usedChoices = new Set();
+
+    fillData.forEach((item, qIdx) => {
+      const div = document.createElement("div");
+      div.className = "quiz-q";
+      let html = `<p>(${qIdx + 1}) `;
+      let parts = item.sentence.split("______");
+      let blankIdx = 0;
+      parts.forEach((part, i) => {
+        html += part;
+        if (i < parts.length - 1) {
+          html += `<span class="blank" data-q="${qIdx}" data-b="${blankIdx}" id="blank-${qIdx}-${blankIdx}">______</span>`;
+          blankIdx++;
+        }
+      });
+      html += `</p>`;
+      div.innerHTML = html;
+
+      const choicesDiv = document.createElement("div");
+      choicesDiv.className = "choices";
+      item.choices.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = c;
+        btn.onclick = () => {
+          // find first empty blank in this question
+          const blanks = div.querySelectorAll(".blank");
+          for (let b of blanks) {
+            if (!b.classList.contains("filled")) {
+              b.textContent = c;
+              b.classList.add("filled");
+              btn.classList.add("used");
+              // check if all blanks in this question are filled and correct
+              checkFillQuestion(qIdx, item, div);
+              break;
+            }
+          }
+        };
+        choicesDiv.appendChild(btn);
+      });
+      div.appendChild(choicesDiv);
+      fillArea.appendChild(div);
+    });
+
+    function checkFillQuestion(qIdx, item, div) {
+      const blanks = div.querySelectorAll(".blank");
+      let allFilled = true;
+      let allCorrect = true;
+      blanks.forEach((b, i) => {
+        if (!b.classList.contains("filled")) allFilled = false;
+        if (b.textContent !== item.answers[i]) allCorrect = false;
+      });
+      if (allFilled) {
+        if (allCorrect) {
+          fillScore++;
+          document.getElementById("fillScore").textContent = fillScore;
+          updateTotal();
+          blanks.forEach(b => b.style.color = "var(--success)");
+        } else {
+          blanks.forEach(b => {
+            if (b.textContent !== item.answers[Array.from(blanks).indexOf(b)]) {
+              b.style.color = "var(--danger)";
+            }
+          });
+        }
+      }
+    }
+
+    // ========== 角色扮演 ==========
+    const roleData = [
+      {
+        title: "任务 1：你刚到中国，想开户办卡",
+        question: "柜员问你要什么证件，你怎么说？",
+        options: [
+          "这是我的护照和居留许可。",
+          "我没有证件。",
+          "给我一张卡就行。"
+        ],
+        answer: 0
+      },
+      {
+        title: "任务 2：你想换 300 美元成人民币",
+        question: "你怎么跟柜员说？",
+        options: [
+          "我想取钱。",
+          "我想把三百美元换成人民币。",
+          "今天天气真好。"
+        ],
+        answer: 1
+      },
+      {
+        title: "任务 3：护照和手机号都换了",
+        question: "最完整的说法是？",
+        options: [
+          "我要销户。",
+          "我的护照换新了，手机号也换了，需要一起更新银行预留信息。",
+          "给我看看余额。"
+        ],
+        answer: 1
+      },
+      {
+        title: "任务 4：柜员让你输入验证码",
+        question: "验证码一般发到哪里？",
+        options: [
+          "你的邮箱",
+          "你绑定的手机号",
+          "你的微信"
+        ],
+        answer: 1
+      }
+    ];
+
+    let roleScore = 0;
+    const roleArea = document.getElementById("roleArea");
+    roleData.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "role-task";
+      div.innerHTML = `
+        <div class="task-title">${item.title}</div>
+        <p style="margin-bottom:10px;">${item.question}</p>
+      `;
+      const opts = document.createElement("div");
+      opts.className = "options";
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement("div");
+        btn.className = "opt";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (btn.classList.contains("disabled")) return;
+          opts.querySelectorAll(".opt").forEach(o => o.classList.add("disabled"));
+          if (i === item.answer) {
+            btn.classList.add("correct");
+            roleScore++;
+            updateTotal();
+          } else {
+            btn.classList.add("wrong");
+            opts.children[item.answer].classList.add("correct");
+          }
+        };
+        opts.appendChild(btn);
+      });
+      div.appendChild(opts);
+      roleArea.appendChild(div);
+    });
+
+    // ========== 总分 ==========
+    function updateTotal() {
+      const total = matchScore + quizScore + fillScore + roleScore;
+      document.getElementById("totalScore").textContent = total;
+    }
+  </script>
+
+  <script>
+    (() => {
+      const glossary = {
+        "预留手机号": ["yù liú shǒu jī hào", "registered phone number on file"],
+        "角色扮演": ["jué sè bàn yǎn", "role-play"],
+        "居留许可": ["jū liú xǔ kě", "residence permit"],
+        "工作证明": ["gōng zuò zhèng míng", "proof of employment"],
+        "住址证明": ["zhù zhǐ zhèng míng", "proof of address"],
+        "手机银行": ["shǒu jī yín háng", "mobile banking"],
+        "预留信息": ["yù liú xìn xī", "information on file"],
+        "更新信息": ["gēng xīn xìn xī", "to update information"],
+        "银行卡": ["yín háng kǎ", "bank card; debit card"],
+        "信用卡": ["xìn yòng kǎ", "credit card"],
+        "人民币": ["Rén mín bì", "RMB; Chinese yuan"],
+        "手机号": ["shǒu jī hào", "mobile phone number"],
+        "验证码": ["yàn zhèng mǎ", "verification code"],
+        "外国人": ["wài guó rén", "foreigner"],
+        "复印件": ["fù yìn jiàn", "photocopy"],
+        "身份证": ["shēn fèn zhèng", "ID card"],
+        "驾驶证": ["jià shǐ zhèng", "driver's license"],
+        "学生证": ["xué shēng zhèng", "student ID card"],
+        "选择题": ["xuǎn zé tí", "multiple-choice question"],
+        "空白处": ["kòng bái chù", "blank space"],
+        "银行": ["yín háng", "bank"],
+        "办事": ["bàn shì", "to handle errands; to do business"],
+        "生存": ["shēng cún", "survival"],
+        "中文": ["Zhōng wén", "Chinese language"],
+        "中国": ["Zhōng guó", "China"],
+        "开卡": ["kāi kǎ", "to open a bank card"],
+        "开户": ["kāi hù", "to open a bank account"],
+        "销户": ["xiāo hù", "to close a bank account"],
+        "办卡": ["bàn kǎ", "to get/apply for a card"],
+        "换汇": ["huàn huì", "to exchange foreign currency"],
+        "外汇": ["wài huì", "foreign currency; foreign exchange"],
+        "兑换": ["duì huàn", "to exchange; to convert"],
+        "汇率": ["huì lǜ", "exchange rate"],
+        "更新": ["gēng xīn", "to update"],
+        "信息": ["xìn xī", "information"],
+        "课程": ["kè chéng", "lessons; courses"],
+        "分钟": ["fēn zhōng", "minute"],
+        "实用": ["shí yòng", "practical"],
+        "口语": ["kǒu yǔ", "spoken language"],
+        "今天": ["jīn tiān", "today"],
+        "目标": ["mù biāo", "goal; objective"],
+        "顺利": ["shùn lì", "smoothly; without a hitch"],
+        "拿到": ["ná dào", "to get; to obtain"],
+        "办理": ["bàn lǐ", "to handle; to process"],
+        "业务": ["yè wù", "business; service"],
+        "护照": ["hù zhào", "passport"],
+        "重要": ["zhòng yào", "important"],
+        "听懂": ["tīng dǒng", "to understand by listening"],
+        "柜员": ["guì yuán", "bank teller"],
+        "柜台": ["guì tái", "counter; teller window"],
+        "常见": ["cháng jiàn", "common"],
+        "问话": ["wèn huà", "question; inquiry"],
+        "正确": ["zhèng què", "correct"],
+        "回应": ["huí yìng", "to respond; response"],
+        "通常": ["tōng cháng", "usually"],
+        "需要": ["xū yào", "to need"],
+        "有效": ["yǒu xiào", "valid"],
+        "签证": ["qiān zhèng", "visa"],
+        "部分": ["bù fen", "some; part of"],
+        "要求": ["yāo qiú", "to require; requirement"],
+        "建议": ["jiàn yì", "to recommend; suggestion"],
+        "提前": ["tí qián", "in advance"],
+        "预约": ["yù yuē", "to make an appointment"],
+        "避开": ["bì kāi", "to avoid"],
+        "高峰": ["gāo fēng", "peak; rush hour"],
+        "时段": ["shí duàn", "time period; time slot"],
+        "核心": ["hé xīn", "core"],
+        "词汇": ["cí huì", "vocabulary"],
+        "点击": ["diǎn jī", "to click; to tap"],
+        "翻转": ["fān zhuǎn", "to flip over"],
+        "意思": ["yì si", "meaning"],
+        "重点": ["zhòng diǎn", "key; main point"],
+        "卡片": ["kǎ piàn", "card"],
+        "查看": ["chá kàn", "to view; to check"],
+        "拼音": ["pīn yīn", "pinyin"],
+        "释义": ["shì yì", "definition; explanation"],
+        "高频": ["gāo pín", "high-frequency"],
+        "句型": ["jù xíng", "sentence pattern"],
+        "直接": ["zhí jiē", "direct; directly"],
+        "真实": ["zhēn shí", "real; authentic"],
+        "对话": ["duì huà", "dialogue"],
+        "你好": ["nǐ hǎo", "hello"],
+        "一个": ["yí gè", "one; a"],
+        "一张": ["yì zhāng", "one (measure word for flat objects like cards)"],
+        "账户": ["zhàng hù", "account"],
+        "好的": ["hǎo de", "okay; all right"],
+        "出示": ["chū shì", "to show; to present"],
+        "绑定": ["bǎng dìng", "to bind; to link"],
+        "是的": ["shì de", "yes; that's right"],
+        "输入": ["shū rù", "to enter; to input"],
+        "然后": ["rán hòu", "then; after that"],
+        "设置": ["shè zhì", "to set; to configure"],
+        "数字": ["shù zì", "number; digit"],
+        "密码": ["mì mǎ", "password; PIN"],
+        "美元": ["Měi yuán", "US dollar"],
+        "欧元": ["Ōu yuán", "euro"],
+        "换成": ["huàn chéng", "to exchange into; to convert to"],
+        "左右": ["zuǒ yòu", "about; approximately"],
+        "可以": ["kě yǐ", "can; may"],
+        "填表": ["tián biǎo", "to fill in a form"],
+        "换新": ["huàn xīn", "to renew; to replace with a new one"],
+        "还有": ["hái yǒu", "and also; in addition"],
+        "一起": ["yì qǐ", "together; at the same time"],
+        "我们": ["wǒ men", "we; us"],
+        "手机": ["shǒu jī", "mobile phone"],
+        "常用": ["cháng yòng", "commonly used"],
+        "短语": ["duǎn yǔ", "phrase"],
+        "速记": ["sù jì", "quick notes; quick review"],
+        "取号": ["qǔ hào", "to take a queue number"],
+        "网银": ["wǎng yín", "online banking"],
+        "游戏": ["yóu xì", "game"],
+        "配对": ["pèi duì", "matching; to pair up"],
+        "左边": ["zuǒ biān", "left side"],
+        "右边": ["yòu biān", "right side"],
+        "对应": ["duì yìng", "corresponding; matching"],
+        "内容": ["nèi róng", "content"],
+        "得分": ["dé fēn", "score; points"],
+        "情景": ["qíng jǐng", "situation; scenario"],
+        "根据": ["gēn jù", "based on; according to"],
+        "情况": ["qíng kuàng", "situation"],
+        "选择": ["xuǎn zé", "to choose"],
+        "合适": ["hé shì", "suitable; appropriate"],
+        "回答": ["huí dá", "answer; response"],
+        "选词": ["xuǎn cí", "word selection"],
+        "填空": ["tián kòng", "fill in the blank"],
+        "填入": ["tián rù", "to fill in"],
+        "综合": ["zōng hé", "comprehensive"],
+        "练习": ["liàn xí", "practice; exercise"],
+        "自然": ["zì rán", "natural"],
+        "说法": ["shuō fǎ", "way of saying something; expression"],
+        "学到": ["xué dào", "to learn"],
+        "什么": ["shén me", "what"],
+        "关键": ["guān jiàn", "key; crucial"],
+        "表达": ["biǎo dá", "expression; phrasing"],
+        "多少": ["duō shao", "how much; how many"],
+        "课后": ["kè hòu", "after class"],
+        "任务": ["rèn wu", "task"],
+        "句子": ["jù zi", "sentence"],
+        "完成": ["wán chéng", "to complete"],
+        "以下": ["yǐ xià", "the following"],
+        "任意": ["rèn yì", "any; whichever"],
+        "一项": ["yí xiàng", "one item; one option"],
+        "模拟": ["mó nǐ", "to simulate; to role-play"],
+        "一段": ["yí duàn", "a passage; a section"],
+        "完整": ["wán zhěng", "complete"],
+        "清楚": ["qīng chu", "clear; clearly"],
+        "流程": ["liú chéng", "process; procedure"],
+        "下次": ["xià cì", "next time"],
+        "分享": ["fēn xiǎng", "to share"],
+        "实际": ["shí jì", "actual; in real life"],
+        "用到": ["yòng dào", "to use; to put to use"],
+        "完善": ["wán shàn", "to refine; to improve"],
+        "适合": ["shì hé", "suitable for"],
+        "生活": ["shēng huó", "to live; life"],
+        "总分": ["zǒng fēn", "total score"],
+        "重新": ["chóng xīn", "again; from the start"],
+        "开始": ["kāi shǐ", "to start"],
+        "证件": ["zhèng jiàn", "ID document; credentials"],
+        "应该": ["yīng gāi", "should"],
+        "拿出": ["ná chū", "to take out; to produce"],
+        "只有": ["zhǐ yǒu", "only"],
+        "不限": ["bú xiàn", "unlimited; no limit"],
+        "存钱": ["cún qián", "to deposit money"],
+        "取钱": ["qǔ qián", "to withdraw money"],
+        "转账": ["zhuǎn zhàng", "to transfer money"],
+        "怎么": ["zěn me", "how"],
+        "贷款": ["dài kuǎn", "loan; to take out a loan"],
+        "账单": ["zhàng dān", "bill; bank statement"],
+        "广告": ["guǎng gào", "advertisement"],
+        "快递": ["kuài dì", "express delivery; courier"],
+        "一般": ["yì bān", "generally; usually"],
+        "发票": ["fā piào", "receipt; official invoice"],
+        "请问": ["qǐng wèn", "excuse me, may I ask…?"],
+        "利息": ["lì xī", "interest (on money)"],
+        "以后": ["yǐ hòu", "after; afterwards"],
+        "删除": ["shān chú", "to delete"],
+        "打印": ["dǎ yìn", "to print"],
+        "复印": ["fù yìn", "to photocopy"],
+        "修改": ["xiū gǎi", "to modify; to change"],
+        "发送": ["fā sòng", "to send"],
+        "合同": ["hé tong", "contract"],
+        "进入": ["jìn rù", "to enter"],
+        "机器": ["jī qì", "machine"],
+        "排队": ["pái duì", "to wait in line"],
+        "没有": ["méi yǒu", "not to have; there is no"],
+        "就行": ["jiù xíng", "will do; is enough"],
+        "三百": ["sān bǎi", "three hundred"],
+        "天气": ["tiān qì", "weather"],
+        "看看": ["kàn kan", "to take a look"],
+        "余额": ["yú é", "account balance"],
+        "哪里": ["nǎ lǐ", "where"],
+        "邮箱": ["yóu xiāng", "email; mailbox"],
+        "微信": ["Wēi xìn", "WeChat"],
+        "预留": ["yù liú", "on file; registered in advance"],
+        "在": ["zài", "in; at; on"],
+        "约": ["yuē", "about; approximately"],
+        "纯": ["chún", "pure; all-"],
+        "的": ["de", "possessive or modifier particle"],
+        "能": ["néng", "can; to be able to"],
+        "并": ["bìng", "and; also"],
+        "会": ["huì", "will; can; to know how to"],
+        "等": ["děng", "etc.; and so on"],
+        "还": ["hái", "also; still"],
+        "或": ["huò", "or"],
+        "看": ["kàn", "to look; to see"],
+        "共": ["gòng", "in total"],
+        "个": ["gè", "general measure word"],
+        "词": ["cí", "word"],
+        "用": ["yòng", "to use"],
+        "你": ["nǐ", "you"],
+        "我": ["wǒ", "I; me"],
+        "想": ["xiǎng", "to want; would like to"],
+        "开": ["kāi", "to open"],
+        "办": ["bàn", "to handle; to apply for"],
+        "请": ["qǐng", "please"],
+        "您": ["nín", "you (polite)"],
+        "和": ["hé", "and"],
+        "这": ["zhè", "this"],
+        "是": ["shì", "to be"],
+        "也": ["yě", "also"],
+        "吗": ["ma", "yes–no question particle"],
+        "六": ["liù", "six"],
+        "位": ["wèi", "digit (measure word for digits)"],
+        "把": ["bǎ", "particle introducing the object acted on"],
+        "元": ["yuán", "yuan (unit of currency)"],
+        "换": ["huàn", "to exchange; to change"],
+        "了": ["le", "particle marking change or completion"],
+        "新": ["xīn", "new"],
+        "旧": ["jiù", "old"],
+        "改": ["gǎi", "to change"],
+        "发": ["fā", "to send"],
+        "到": ["dào", "to; to arrive"],
+        "上": ["shàng", "on; onto"],
+        "最": ["zuì", "most"],
+        "学": ["xué", "to learn; to study"],
+        "小": ["xiǎo", "small; little"],
+        "从": ["cóng", "from"],
+        "写": ["xiě", "to write"],
+        "要": ["yào", "to want; to need; will"],
+        "时": ["shí", "when; at the time of"],
+        "说": ["shuō", "to say; to speak"],
+        "三": ["sān", "three"],
+        "句": ["jù", "measure word for sentences"],
+        "话": ["huà", "words; speech"],
+        "去": ["qù", "to go"],
+        "让": ["ràng", "to ask someone to; to let"],
+        "几": ["jǐ", "how many"],
+        "四": ["sì", "four"],
+        "八": ["bā", "eight"],
+        "十": ["shí", "ten"],
+        "成": ["chéng", "into; to become"],
+        "存": ["cún", "to deposit"],
+        "取": ["qǔ", "to withdraw; to take"],
+        "后": ["hòu", "after"],
+        "先": ["xiān", "first"],
+        "刚": ["gāng", "just; recently"],
+        "问": ["wèn", "to ask"],
+        "给": ["gěi", "to give; for"],
+        "卡": ["kǎ", "card"],
+        "跟": ["gēn", "with; to"],
+        "真": ["zhēn", "really; truly"],
+        "好": ["hǎo", "good; nice"],
+        "都": ["dōu", "both; all"]
+      };
+
+      const longestWord = Math.max(...Object.keys(glossary).map(w => w.length));
+      const rootEl = document.body;
+      const popup = document.getElementById("wordTooltip");
+      const pinyinEl = popup.querySelector(".tooltip-pinyin");
+      const englishEl = popup.querySelector(".tooltip-english");
+      const announcer = document.getElementById("wordAnnouncer");
+      const interactiveSelector = "a, button, .vocab-card, .match-item, .opt, .choice-btn, .blank";
+      let activeWord = null;
+      let longPressTimer = null;
+      let suppressNextClick = false;
+      let lastFocusTime = 0;
+
+      function isSkippedNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return true;
+        if (parent.closest(".chinese-word, #wordTooltip, #wordAnnouncer, script, style, .py, .en, .pinyin, .meaning")) {
+          return true;
+        }
+        return false;
+      }
+
+      function annotateText(node) {
+        if (isSkippedNode(node)) return;
+        const inInteractive = Boolean(node.parentElement.closest(interactiveSelector));
+        const fragment = document.createDocumentFragment();
+        let annotated = false;
+        for (const segment of node.data.match(/\p{Script=Han}+|\P{Script=Han}+/gu) ?? []) {
+          if (!/^\p{Script=Han}/u.test(segment)) {
+            fragment.append(segment);
+            continue;
+          }
+          for (let index = 0; index < segment.length;) {
+            let length = Math.min(longestWord, segment.length - index);
+            let word;
+            for (; length > 0; length--) {
+              const candidate = segment.slice(index, index + length);
+              if (Object.hasOwn(glossary, candidate)) {
+                word = candidate;
+                break;
+              }
+            }
+            if (!word) {
+              fragment.append(segment[index++]);
+              continue;
+            }
+            const span = document.createElement("span");
+            span.className = "chinese-word";
+            span.textContent = word;
+            if (!inInteractive) {
+              span.tabIndex = 0;
+            }
+            fragment.append(span);
+            annotated = true;
+            index += length;
+          }
+        }
+        if (annotated) node.replaceWith(fragment);
+      }
+
+      function annotate(target) {
+        if (!target) return;
+        if (target.nodeType === Node.TEXT_NODE) {
+          if (/\p{Script=Han}/u.test(target.data)) annotateText(target);
+          return;
+        }
+        if (target.nodeType !== Node.ELEMENT_NODE) return;
+        if (target.closest(".chinese-word, #wordTooltip, #wordAnnouncer, script, style")) return;
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) {
+          const n = walker.currentNode;
+          if (!isSkippedNode(n) && /\p{Script=Han}/u.test(n.data)) {
+            nodes.push(n);
+          }
+        }
+        nodes.forEach(annotateText);
+      }
+
+      function hidePopup() {
+        if (!activeWord) return;
+        activeWord.classList.remove("chinese-word-active");
+        activeWord.removeAttribute("aria-describedby");
+        activeWord = null;
+        popup.hidden = true;
+      }
+
+      function positionPopup(word, pointerY) {
+        const rects = Array.from(word.getClientRects());
+        const rect = (typeof pointerY === "number" && rects.find(r => pointerY >= r.top && pointerY <= r.bottom))
+          || rects[0]
+          || word.getBoundingClientRect();
+        const width = popup.offsetWidth;
+        const height = popup.offsetHeight;
+        const edge = 8;
+        const left = Math.max(edge, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - edge));
+        const above = rect.top - height - edge;
+        const below = rect.bottom + edge;
+        const top = above >= edge ? above : Math.max(edge, Math.min(below, window.innerHeight - height - edge));
+        popup.style.left = left + "px";
+        popup.style.top = top + "px";
+      }
+
+      function showPopup(word, pointerY, announce) {
+        const entry = glossary[word.textContent];
+        if (!entry) return;
+        if (word === activeWord && !popup.hidden) return;
+        hidePopup();
+        const [reading, translation] = entry;
+        pinyinEl.textContent = reading;
+        englishEl.textContent = translation;
+        activeWord = word;
+        word.classList.add("chinese-word-active");
+        word.setAttribute("aria-describedby", popup.id);
+        popup.hidden = false;
+        positionPopup(word, pointerY);
+        if (announce) {
+          announcer.textContent = `${word.textContent}: ${reading}, ${translation}`;
+        }
+      }
+
+      annotate(rootEl);
+
+      new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === "characterData") {
+            annotate(record.target);
+          } else {
+            for (const node of record.addedNodes) {
+              if (node.isConnected) annotate(node);
+            }
+          }
+        }
+        if (activeWord && (!activeWord.isConnected || !activeWord.getClientRects().length)) {
+          hidePopup();
+        }
+      }).observe(rootEl, { childList: true, subtree: true, characterData: true });
+
+      // Mouse hover
+      rootEl.addEventListener("pointerover", event => {
+        if (event.pointerType === "touch") return;
+        const word = event.target.closest(".chinese-word");
+        if (word) showPopup(word, event.clientY, false);
+      });
+      rootEl.addEventListener("pointerout", event => {
+        if (event.pointerType === "touch") return;
+        if (activeWord && !activeWord.contains(event.relatedTarget)) hidePopup();
+      });
+
+      // Touch: tap on non-interactive words; long-press on words inside controls
+      rootEl.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+        clearTimeout(longPressTimer);
+        const word = event.target.closest(".chinese-word");
+        if (!word) {
+          hidePopup();
+          return;
+        }
+        if (word.closest(interactiveSelector)) {
+          const y = event.clientY;
+          longPressTimer = setTimeout(() => {
+            suppressNextClick = true;
+            showPopup(word, y, true);
+          }, 380);
+        }
+      });
+      rootEl.addEventListener("pointerup", () => clearTimeout(longPressTimer));
+      rootEl.addEventListener("pointercancel", () => clearTimeout(longPressTimer));
+      rootEl.addEventListener("pointermove", () => clearTimeout(longPressTimer));
+
+      rootEl.addEventListener("click", event => {
+        if (suppressNextClick) {
+          suppressNextClick = false;
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        const word = event.target.closest(".chinese-word");
+        if (!word) {
+          hidePopup();
+          return;
+        }
+        if (!word.closest(interactiveSelector)) {
+          if (word === activeWord && !popup.hidden) {
+            hidePopup();
+          } else {
+            showPopup(word, event.clientY, true);
+          }
+        }
+      }, true);
+
+      // Keyboard focus & dismissal
+      rootEl.addEventListener("focusin", event => {
+        const word = event.target.closest(".chinese-word");
+        if (word) {
+          lastFocusTime = Date.now();
+          showPopup(word, null, false);
+          requestAnimationFrame(() => {
+            if (activeWord === word && !popup.hidden) positionPopup(word, null);
+          });
+        }
+      });
+      rootEl.addEventListener("focusout", event => {
+        if (activeWord && event.target === activeWord) hidePopup();
+      });
+
+      window.addEventListener("scroll", () => {
+        if (activeWord && document.activeElement === activeWord && Date.now() - lastFocusTime < 350) {
+          positionPopup(activeWord, null);
+          return;
+        }
+        hidePopup();
+      }, { passive: true, capture: true });
+      window.addEventListener("resize", hidePopup);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") hidePopup();
+      });
+    })();
+  </script>
+</body>
+</html>
