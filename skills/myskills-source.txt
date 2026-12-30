@@ -1,2 +1,4 @@
 9051e3850d83a0f4e5ad1b9e31990226bdd5680a
 sync-skills updated (add-skill, council, ship, talkback) from FlipThatPancake/MySkills @ f96bd324d29e6af4586d5194cf48dcca0d37d109
+
+sync-skills added better-microcopy from FlipThatPancake/MySkills @ cb5245515dd6793ba1befdf0ab30af914a4a793a

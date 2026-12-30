@@ -4,6 +4,7 @@
 - `add-lesson-to-homepage`: Add a Chinese lesson to the lesson library homepage. `.agents/skills/add-lesson-to-homepage/SKILL.md`
 - `add-skill`: Use when the user asks to add or update a skill by name, such as one from MySkills, or to import or install a skill in a project. `.agents/skills/add-skill/SKILL.md`
 - `add-translation-popups`: Add translation popups to Chinese lessons, including new lessons. `.agents/skills/add-translation-popups/SKILL.md`
+- `better-microcopy`: Write, implement, or review product UI text in desktop and mobile interfaces. Use for buttons, dialogs, forms, settings, commands, empty states, errors, permissions, and feedback. Exclude marketing and general prose. `.agents/skills/better-microcopy/SKILL.md`
 - `council`: Use when the user wants a second opinion, cross-check, review or hand-off from another model or a fresh agent: "ask Codex", "have Gemini check this", "get Claude's take", "council this", "go back and forth with", "/council". `.agents/skills/council/SKILL.md`
 - `grill-me`: Use when the user says "grill me", or explicitly asks to be interviewed, challenged or stress-tested on a plan, an issue list or open decisions. `.agents/skills/grill-me/SKILL.md`
 - `icon-box-spacing`: Use when building any box, card, toast, alert, button, chip, list item or badge that holds an icon beside text, or any content placed in a box's corner or near its edge. `.agents/skills/icon-box-spacing/SKILL.md`
